@@ -8,6 +8,7 @@ import { auth, signOut } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
+import { creditCycle } from "@/lib/review/credit-cycle";
 
 import {
   Star,
@@ -87,7 +88,7 @@ async function DashboardContent() {
   const user = await User.findById(
     session.user.id
   )
-    .select("name email role isActive paidUntil")
+    .select("name email role isActive")
     .lean();
 
   // Verify account status and permissions
@@ -127,10 +128,11 @@ async function DashboardContent() {
     );
   }
 
-  const businesses = await Business.find({ ownerId: session.user.id }).select("isActive googleReviewUrl draftsGenerated").lean();
+  const businesses = await Business.find({ ownerId: session.user.id }).select("isActive googleReviewUrl draftsGenerated paidFrom paidUntil").lean();
   const values = [businesses.length, businesses.reduce((sum, item) => sum + (item.draftsGenerated || 0), 0), businesses.filter(item => Boolean(item.googleReviewUrl)).length, businesses.filter(item => item.isActive).length];
-  const paid = Boolean(user.paidUntil && user.paidUntil > new Date());
+  const paid = businesses.filter(b => b.isActive && creditCycle(b.paidFrom, b.paidUntil)).length;
   const support = process.env.SUPPORT_EMAIL;
+  const whatsapp = process.env.SUPPORT_WHATSAPP;
   return (
 
     <main className="min-h-screen bg-[#0b0f1a] text-white">
@@ -312,9 +314,11 @@ async function DashboardContent() {
 
             <section className="rounded-2xl border border-slate-700 bg-slate-900 p-5">
               <h2 className="font-bold">AI access</h2>
-              <p className="mt-2 text-sm text-slate-300">{paid ? "Active until " + user.paidUntil?.toISOString().slice(0, 10) + " (UTC)" : "Not activated. Contact ReviewAI to arrange paid access."}</p>
+              <p className="mt-2 text-sm text-slate-300">{paid ? paid + " business plan(s) active." : "Not activated. Contact ReviewAI to arrange paid access."}</p>
               {support && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support) && <a className="mt-3 inline-block text-sm text-indigo-300" href={"mailto:" + support}>Contact support</a>}
-              <p className="mt-2 text-xs text-slate-400">Daily AI limits apply. Your public review links and QR codes remain available.</p>
+              {whatsapp && /^[1-9]\d{7,14}$/.test(whatsapp) && <a className="mt-3 ml-3 inline-block text-sm text-emerald-300" href={"https://wa.me/" + whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp support</a>}
+              <p className="mt-2 text-xs text-slate-400">50 new credits per day, up to 1,500 per 30-day cycle. Unused credits roll within the cycle.</p>
+              <Link href="/dashboard/business" className="mt-3 inline-block text-sm text-indigo-300">View business credit balances</Link>
             </section>
 
             {/* Statistics */}
