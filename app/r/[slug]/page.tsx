@@ -49,6 +49,7 @@ async function BusinessReviewContent({
       businessName={business.name}
       location={location}
       slug={slug}
+      aiEnabled={business.aiEnabled}
       googleReviewUrl={isGoogleReviewUrl(business.googleReviewUrl) ? business.googleReviewUrl : undefined}
     />
   );

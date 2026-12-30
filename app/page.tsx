@@ -141,9 +141,9 @@ export default function Home() {
             },
             {
               icon: BarChart3,
-              title: "Business Analytics",
+              title: "Business Dashboard",
               description:
-                "Track scans, generated drafts, link clicks and customer engagement.",
+                "Manage your businesses, review links and generated draft totals.",
             },
             {
               icon: Globe,

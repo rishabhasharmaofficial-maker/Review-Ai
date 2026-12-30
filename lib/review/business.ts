@@ -9,6 +9,9 @@ export async function activeReviewBusiness(slug: string) {
   const business = await Business.findOne({ slug, isActive: true })
     .select("name slug city state country ownerId googleReviewUrl").lean();
   if (!business) return null;
-  const owner = await User.exists({ _id: business.ownerId, role: "business", isActive: true });
-  return owner ? business : null;
+  const owner = await User.findOne({ _id: business.ownerId, role: "business", isActive: true }).select("paidUntil emailVerified").lean();
+  if (!owner) return null;
+  const aiEnabled = process.env.NODE_ENV === "development" ||
+    Boolean(owner.emailVerified && owner.paidUntil && owner.paidUntil > new Date());
+  return { ...business, aiEnabled };
 }

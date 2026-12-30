@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { EXPERIENCE_TAGS as experienceTags, LANGUAGES as languages, TONES as tones } from "@/lib/review/options";
@@ -33,14 +33,18 @@ interface ReviewFormProps {
   location?: string;
   slug: string;
   googleReviewUrl?: string;
+  aiEnabled?: boolean;
 }
 export default function ReviewForm({
   businessName,
   location,
   slug,
   googleReviewUrl,
+  aiEnabled = true,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
+  const pending = useRef(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
 
   const [selectedTags, setSelectedTags] =
@@ -82,7 +86,7 @@ export default function ReviewForm({
   ) {
     event.preventDefault();
 
-    if (loading) return;
+    if (pending.current || !aiEnabled) return;
 
     resetDraft();
 
@@ -98,6 +102,15 @@ export default function ReviewForm({
       return;
     }
 
+    const key = JSON.stringify([rating, [...selectedTags].sort(), feedback.trim(), language, tone]);
+    if (drafts[key]) { setReview(drafts[key]); return; }
+    if (slug === "demo") {
+      const draft = [feedback.trim(), selectedTags.join(", ")].filter(Boolean).join("\n");
+      setReview(draft);
+      setDrafts(previous => ({ ...previous, [key]: draft }));
+      return;
+    }
+    pending.current = true;
     setLoading(true);
 
     try {
@@ -130,6 +143,7 @@ export default function ReviewForm({
       }
 
       setReview(data.review);
+      setDrafts(previous => ({ ...previous, [key]: data.review }));
 
     } catch (error) {
       setError(
@@ -138,6 +152,7 @@ export default function ReviewForm({
           : "Something went wrong. Please try again."
       );
     } finally {
+      pending.current = false;
       setLoading(false);
     }
   }
@@ -390,7 +405,7 @@ export default function ReviewForm({
               <button
                 type="submit"
                 disabled={
-                  loading ||
+                  loading || !aiEnabled ||
                   rating === 0 ||
                   (selectedTags.length === 0 && !feedback.trim())
                 }
@@ -408,17 +423,14 @@ export default function ReviewForm({
                 ) : (
                   <>
                     <Sparkles size={20} />
-                    {review
-                      ? "Regenerate My Review"
-                      : "Generate My Review"}
+                    {slug === "demo" ? "Preview sample draft" : review ? "Show draft again" : "Generate My Review"}
                   </>
                 )}
 
               </button>
 
               <p className="text-center text-xs leading-relaxed text-slate-500">
-                AI-assisted writing based on your selected
-                experience. Review and verify before sharing.
+                {slug === "demo" ? "Local demonstration: your own text and selected options are shown without AI or translation." : !aiEnabled ? "AI assistance is currently inactive. You can still write your own Google review." : "Optional AI-assisted writing. Review and verify before sharing."}
               </p>
 
               {/* Generated Review */}
@@ -474,7 +486,7 @@ export default function ReviewForm({
 
                   <button
                     type="button"
-                    disabled={!approved || !review.trim()}
+                    disabled={!approved || !review.trim() || slug === "demo"}
                     onClick={copyReview}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-4 font-semibold transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >

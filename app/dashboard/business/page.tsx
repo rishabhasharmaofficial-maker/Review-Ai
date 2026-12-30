@@ -16,7 +16,6 @@ import {
   Loader2,
   Pencil,
   QrCode,
-  BarChart3,
   ExternalLink,
 } from "lucide-react";
 
@@ -402,6 +401,8 @@ async function MyBusinessesContent() {
 
                   {origin && business.isActive && <ReviewLink url={origin + "/r/" + business.slug} />}
 
+                  <p className="mb-3 text-sm text-slate-400">AI drafts generated: {business.draftsGenerated || 0}</p>
+
                   {/* Business Controls */}
 
                   
@@ -432,9 +433,7 @@ async function MyBusinessesContent() {
       ) : <p className="rounded-xl border border-slate-700 p-4 text-xs text-slate-400">Configure APP_URL to enable QR downloads.</p>}
     </>
   ) : null}
-  <button type="button" disabled className="flex flex-col items-center gap-2 rounded-xl border border-slate-800 p-4 text-slate-500">
-    <BarChart3 size={21} /><span className="text-xs">Analytics — coming soon</span>
-  </button>
+
 
 </div>
 
