@@ -2,6 +2,9 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
+import { accountsEnabled, requiresVerification } from "@/lib/auth/account";
+import { clientKey, consumeLimits } from "@/lib/security/rate-limit";
 import { z } from "zod";
 
 import { connectDB } from "@/lib/db/mongoose";
@@ -41,6 +44,17 @@ pages: {
 },
 
 callbacks: {
+  async jwt({ token, user }) {
+    const id = user?.id || token.sub;
+    if (!accountsEnabled() || !id || !mongoose.isObjectIdOrHexString(id)) return null;
+    await connectDB();
+    const current = await User.findById(id).select("isActive emailVerified sessionVersion").lean();
+    if (!current?.isActive || (requiresVerification() && !current.emailVerified)) return null;
+    const version = current.sessionVersion ?? 0;
+    if (user) token.sessionVersion = version;
+    else if ((token.sessionVersion ?? 0) !== version) return null;
+    return token;
+  },
   async session({ session, token }) {
     if (session.user && token.sub) {
       session.user.id = token.sub;
@@ -66,11 +80,9 @@ callbacks: {
         },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, request) {
 
-        // Allow local testing until production
-        // authentication security is completed.
-        if (process.env.NODE_ENV !== "development") {
+        if (!accountsEnabled()) {
           return null;
         }
 
@@ -83,6 +95,11 @@ callbacks: {
         }
 
         const { email, password } = validation.data;
+        if (!await consumeLimits([
+          { scope: "login-client", key: clientKey(request), max: 30, windowMs: 900000 },
+          { scope: "login-email", key: email, max: 10, windowMs: 900000 },
+          { scope: "login-global", key: "all", max: 300, windowMs: 900000 },
+        ])) return null;
 
         // Connect to MongoDB
         await connectDB();
@@ -92,7 +109,7 @@ callbacks: {
           email,
         }).select("+passwordHash");
 
-        if (!user || !user.isActive) {
+        if (!user || !user.isActive || (requiresVerification() && !user.emailVerified)) {
           return null;
         }
 

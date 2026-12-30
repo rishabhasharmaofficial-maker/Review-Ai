@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import { auth } from "@/auth";
+import { accountsEnabled } from "@/lib/auth/account";
+import { consumeLimits } from "@/lib/security/rate-limit";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 
@@ -112,12 +114,11 @@ async function updateBusiness(
   const editUrl =
     `/dashboard/business/${id}/edit`;
 
-  // Keep business updates development-only
-  // until production security is implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (!accountsEnabled()) {
     redirect(`${editUrl}?error=disabled`);
   }
 
+  if (!await consumeLimits([{ scope: "edit-business", key: ownerId, max: 60, windowMs: 3600000 }])) redirect(editUrl + "?error=rate-limit");
   const validation = updateSchema.safeParse({
 
     name: formData.get("name"),
@@ -271,6 +272,9 @@ async function EditBusinessContent({
         "Please check your business information.";
       break;
 
+    case "rate-limit":
+      errorMessage = "Too many changes. Try again later.";
+      break;
     case "disabled":
       errorMessage =
         "Business editing is currently unavailable.";

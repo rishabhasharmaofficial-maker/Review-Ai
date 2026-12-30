@@ -37,6 +37,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [verificationRequired, setVerificationRequired] = useState(false);
 
   const inputClass =
     "w-full rounded-xl border border-slate-700 bg-slate-950 py-3.5 pl-11 pr-12 text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20";
@@ -103,6 +104,7 @@ export default function RegisterPage() {
         );
       }
 
+      setVerificationRequired(Boolean(data.verificationRequired));
       setSuccess(true);
       setPassword("");
       setConfirmPassword("");
@@ -184,18 +186,18 @@ export default function RegisterPage() {
               />
 
               <h2 className="text-xl font-bold text-emerald-400">
-                Account created successfully!
+                {verificationRequired ? "Check your email" : "Account created successfully!"}
               </h2>
 
               <p className="text-sm text-slate-300">
-                Your ReviewAI account has been registered. Sign in to manage your business.
+                {verificationRequired ? "Check your inbox for a verification email. If none arrives, request another." : "Your ReviewAI account has been registered. Sign in to manage your business."}
               </p>
 
               <Link
-                href="/login"
+                href={verificationRequired ? "/account/resend" : "/login"}
                 className="block rounded-xl bg-indigo-600 px-5 py-3 font-semibold hover:bg-indigo-500"
               >
-                Sign In
+                {verificationRequired ? "Resend verification email" : "Sign In"}
               </Link>
 
             </div>

@@ -13,6 +13,12 @@ export interface IUser {
   role: UserRole;
   image?: string;
   emailVerified: Date | null;
+  sessionVersion?: number;
+  paidUntil?: Date | null;
+  verifyTokenHash?: string;
+  verifyExpires?: Date;
+  resetTokenHash?: string;
+  resetExpires?: Date;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -61,6 +67,12 @@ const UserSchema = new Schema<IUser>(
       default: null,
     },
 
+    sessionVersion: { type: Number, default: 0 },
+    paidUntil: { type: Date, default: null },
+    verifyTokenHash: { type: String, select: false },
+    verifyExpires: { type: Date, select: false },
+    resetTokenHash: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
     isActive: {
       type: Boolean,
       default: true,
