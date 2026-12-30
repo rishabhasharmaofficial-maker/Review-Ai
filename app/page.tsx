@@ -1,69 +1,245 @@
-import Image from "next/image";
+import Link from "next/link";
+
+import {
+  Star,
+  QrCode,
+  Sparkles,
+  BarChart3,
+  ArrowRight,
+  ShieldCheck,
+  Smartphone,
+  Globe,
+} from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-[#080d19] text-white">
+
+      {/* Navigation Bar */}
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-indigo-600 p-2.5">
+            <Star className="h-6 w-6 fill-white" />
+          </div>
+
+          <span className="text-2xl font-bold">
+            Review<span className="text-indigo-400">AI</span>
+          </span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+
+        <div className="hidden items-center gap-8 text-sm text-slate-300 md:flex">
+          <a href="#features" className="hover:text-white">
+            Features
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+
+          <a href="#how-it-works" className="hover:text-white">
+            How It Works
           </a>
         </div>
-      </main>
-    </div>
+
+        <Link
+          href="/r/demo"
+          className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold transition hover:bg-indigo-500"
+        >
+          Try Live Demo
+        </Link>
+
+      </nav>
+
+      {/* Hero Section */}
+      <section className="mx-auto max-w-6xl px-6 pb-24 pt-24 text-center">
+
+        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-sm text-indigo-300">
+          <Sparkles size={16} />
+          AI Powered Review Management System
+        </div>
+
+        <h1 className="text-5xl font-bold leading-tight tracking-tight md:text-7xl">
+          Real Experiences.
+          <br />
+
+          <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+            Meaningful Reviews.
+          </span>
+        </h1>
+
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-400">
+          Make customer feedback effortless with AI-powered
+          writing assistance, smart QR codes and NFC technology.
+          Manage your business reputation from one powerful dashboard.
+        </p>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+
+          <a
+            href="#features"
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-semibold transition hover:bg-indigo-500"
+          >
+            Explore ReviewAI
+            <ArrowRight size={20} />
+          </a>
+
+          <a
+            href="#how-it-works"
+            className="rounded-xl border border-slate-700 px-8 py-4 font-semibold transition hover:bg-slate-800"
+          >
+            How It Works
+          </a>
+
+        </div>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-6 text-sm text-slate-400">
+
+          <span className="flex items-center gap-2">
+            <ShieldCheck size={18} className="text-green-400" />
+            Genuine Feedback
+          </span>
+
+          <span className="flex items-center gap-2">
+            <QrCode size={18} className="text-green-400" />
+            QR + NFC
+          </span>
+
+          <span className="flex items-center gap-2">
+            <Sparkles size={18} className="text-green-400" />
+            AI Powered
+          </span>
+
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="mx-auto max-w-7xl px-6 py-20">
+
+        <h2 className="mb-4 text-center text-4xl font-bold">
+          Everything Your Business Needs
+        </h2>
+
+        <p className="mb-12 text-center text-slate-400">
+          Powerful tools to simplify customer feedback.
+        </p>
+
+        <div className="grid gap-6 md:grid-cols-3">
+
+          {[
+            {
+              icon: Sparkles,
+              title: "AI Review Assistant",
+              description:
+                "Help customers express their genuine experiences in their preferred tone and language.",
+            },
+            {
+              icon: QrCode,
+              title: "Smart QR Codes",
+              description:
+                "Create unique QR codes for your business and every store location.",
+            },
+            {
+              icon: Smartphone,
+              title: "NFC Technology",
+              description:
+                "Allow customers to access your feedback page with a simple tap.",
+            },
+            {
+              icon: BarChart3,
+              title: "Business Analytics",
+              description:
+                "Track scans, generated drafts, link clicks and customer engagement.",
+            },
+            {
+              icon: Globe,
+              title: "Multiple Languages",
+              description:
+                "Support customer feedback in English, Hindi and Hinglish.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Secure Platform",
+              description:
+                "Protect business information with secure authentication and privacy controls.",
+            },
+          ].map((feature) => (
+            <div
+              key={feature.title}
+              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 transition hover:-translate-y-1 hover:border-indigo-500"
+            >
+              <feature.icon className="mb-5 h-10 w-10 text-indigo-400" />
+
+              <h3 className="mb-3 text-xl font-semibold">
+                {feature.title}
+              </h3>
+
+              <p className="leading-relaxed text-slate-400">
+                {feature.description}
+              </p>
+            </div>
+          ))}
+
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section
+        id="how-it-works"
+        className="mx-auto max-w-7xl px-6 py-20"
+      >
+
+        <h2 className="mb-12 text-center text-4xl font-bold">
+          How It Works
+        </h2>
+
+        <div className="grid gap-8 md:grid-cols-3">
+
+          {[
+            {
+              number: "01",
+              title: "Scan or Tap",
+              description:
+                "Customers scan your QR code or tap an NFC card.",
+            },
+            {
+              number: "02",
+              title: "Share Experience",
+              description:
+                "Customers provide feedback and receive optional AI writing assistance.",
+            },
+            {
+              number: "03",
+              title: "Share Your Review",
+              description:
+                "Customers approve their own review and can post it on Google.",
+            },
+          ].map((step) => (
+            <div
+              key={step.number}
+              className="rounded-2xl border border-slate-800 p-8 text-center"
+            >
+
+              <div className="mb-5 text-5xl font-bold text-indigo-400">
+                {step.number}
+              </div>
+
+              <h3 className="mb-3 text-xl font-semibold">
+                {step.title}
+              </h3>
+
+              <p className="text-slate-400">
+                {step.description}
+              </p>
+
+            </div>
+          ))}
+
+        </div>
+
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-800 px-6 py-8 text-center text-sm text-slate-500">
+        © 2026 ReviewAI. All rights reserved.
+      </footer>
+
+    </main>
   );
 }
