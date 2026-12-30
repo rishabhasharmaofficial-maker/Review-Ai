@@ -2,18 +2,21 @@
 import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { reviewSchema } from "@/lib/review/options";
+import { readJson } from "@/lib/security/request";
+import { clientKey, consumeLimits, positiveLimit } from "@/lib/security/rate-limit";
+import { activeReviewBusiness } from "@/lib/review/business";
 
 // Review generation API
 export async function POST(request: Request) {
   try {
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json(
-        { error: "Groq API key is missing." },
+        { error: "Review assistance is temporarily unavailable." },
         { status: 500 }
       );
     }
 
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request);
 
     const validation = reviewSchema.safeParse(body);
 
@@ -26,6 +29,7 @@ export async function POST(request: Request) {
 
     
     const {
+      slug,
       rating,
       tags,
       feedback,
@@ -33,15 +37,17 @@ export async function POST(request: Request) {
       tone,
     } = validation.data;
 
-    if (tags.length === 0 && !feedback.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Please select at least one experience option.",
-        },
-        { status: 400 }
-      );
-    }
+    if (!await consumeLimits([{ scope: "ai-client", key: clientKey(request), max: 20, windowMs: 600000 }]))
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429, headers: { "Retry-After": "600" } });
+    const isDemo = slug === "demo";
+    if (isDemo && process.env.NODE_ENV !== "development" && process.env.ENABLE_PUBLIC_DEMO !== "true")
+      return NextResponse.json({ error: "The live AI demo is not available." }, { status: 403 });
+    const business = isDemo ? null : await activeReviewBusiness(slug);
+    if (!isDemo && !business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
+    if (!await consumeLimits([
+      { scope: "ai-business", key: business?._id.toString() || "demo", max: isDemo ? 30 : positiveLimit("AI_BUSINESS_DAILY_LIMIT", 200), windowMs: 86400000 },
+      { scope: "ai-global", key: "all", max: positiveLimit("AI_GLOBAL_DAILY_LIMIT", 1000), windowMs: 86400000 },
+    ])) return NextResponse.json({ error: "Daily AI usage limit reached. You can still write your own review." }, { status: 429 });
 
     // Initialize Groq AI
     const groq = new Groq({
@@ -172,7 +178,7 @@ Return only the review draft.
     const review =
       completion.choices[0]?.message?.content?.trim();
 
-    if (!review) {
+    if (!review || review.length > 1500 || completion.choices[0]?.finish_reason === "length") {
       return NextResponse.json(
         { error: "AI returned an empty review." },
         { status: 502 }

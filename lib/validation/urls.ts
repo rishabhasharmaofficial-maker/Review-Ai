@@ -11,7 +11,7 @@ export function isGoogleReviewUrl(value: string): boolean {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
-    return (url.hostname === "g.page" && /^\/r\/[A-Za-z0-9_-]+\/review\/?$/.test(url.pathname))
+    return (url.hostname === "g.page" && /^\/(?:r\/)?[A-Za-z0-9_-]+\/review\/?$/.test(url.pathname))
       || (url.hostname === "search.google.com" && url.pathname === "/local/writereview"
         && Boolean(url.searchParams.get("placeid")));
   } catch { return false; }

@@ -27,61 +27,8 @@ import Business, {
 
 
 // Validate website URL
-function isValidWebsite(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    return (
-      ["http:", "https:"].includes(url.protocol) &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
-
-
-// Validate Google review URL
-function isValidGoogleReviewUrl(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.port
-    ) {
-      return false;
-    }
-
-    if (
-      url.hostname === "g.page" &&
-      url.pathname.endsWith("/review")
-    ) {
-      return true;
-    }
-
-    if (
-      url.hostname === "search.google.com" &&
-      url.pathname === "/local/writereview" &&
-      url.searchParams.get("placeid")
-    ) {
-      return true;
-    }
-
-    return false;
-
-  } catch {
-    return false;
-  }
-}
-
+import { isWebsiteUrl as isValidWebsite, isGoogleReviewUrl } from "@/lib/validation/urls";
+const isValidGoogleReviewUrl = (value: string) => !value || isGoogleReviewUrl(value);
 
 // Validate editable business fields
 const updateSchema = z.object({
