@@ -8,42 +8,7 @@ import { clientKey, consumeLimits, positiveLimit } from "@/lib/security/rate-lim
 import { activeReviewBusiness } from "@/lib/review/business";
 import { reserveCredit, refundCredit, recordAttempt, recordTokens } from "@/lib/review/credits";
 
-type GeminiResult = { kind: "ok"; review: string } | { kind: "transient" | "rejected" | "invalid" };
-
-async function generateGemini(key: string, systemPrompt: string, userPrompt: string, reservation: string): Promise<GeminiResult> {
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) return { kind: "invalid" };
-  let response: Response;
-  try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { maxOutputTokens: 512 },
-      }),
-      signal: AbortSignal.timeout(12000),
-      cache: "no-store",
-    });
-  } catch { return { kind: "transient" }; }
-  if (!response.ok) {
-    // Invalid requests, authentication failures and content blocks do not trigger fallback.
-    return { kind: response.status === 408 || response.status === 429 || response.status >= 500 ? "transient" : "invalid" };
-  }
-  const data = await response.json().catch(() => null);
-  const input = data?.usageMetadata?.promptTokenCount;
-  const total = data?.usageMetadata?.totalTokenCount;
-  if (typeof total === "number" && typeof input === "number") await recordTokens(reservation, "gemini", input, total - input);
-  if (data?.promptFeedback?.blockReason) return { kind: "rejected" };
-  const candidate = data?.candidates?.[0];
-  if (candidate?.finishReason !== "STOP") return { kind: "rejected" };
-  const parts = candidate.content?.parts;
-  if (!Array.isArray(parts)) return { kind: "invalid" };
-  const review = parts.filter((part: { thought?: boolean; text?: unknown }) => !part.thought && typeof part.text === "string")
-    .map((part: { text: string }) => part.text).join("").trim();
-  return review && review.length <= 1500 ? { kind: "ok", review } : { kind: "invalid" };
-}
+import { generateGemini } from "@/lib/review/gemini";
 
 // Review generation API
 export async function POST(request: Request) {
@@ -104,7 +69,8 @@ export async function POST(request: Request) {
       if (!await consumeLimits([{ scope: "ai-global", key: "all", max: positiveLimit("AI_GLOBAL_DAILY_LIMIT", 500), windowMs: 86400000 }]))
         return NextResponse.json({ error: "AI is temporarily at capacity. Your credit will be restored." }, { status: 429 });
       await recordAttempt(reservation, "gemini");
-      const result = await generateGemini(geminiKey, systemPrompt, userPrompt, reservation);
+      const creditId = reservation;
+      const result = await generateGemini(geminiKey, systemPrompt, userPrompt, (input, output) => recordTokens(creditId, "gemini", input, output));
       if (result.kind === "ok") review = result.review;
       else if (result.kind === "rejected")
         return NextResponse.json({ error: "Unable to draft this feedback. You can write your own review." }, { status: 422 });
