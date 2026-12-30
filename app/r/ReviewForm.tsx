@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { EXPERIENCE_TAGS as experienceTags, LANGUAGES as languages, TONES as tones } from "@/lib/review/options";
 
 import {
   Star,
@@ -18,35 +19,6 @@ import {
 } from "lucide-react";
 
 
-const experienceTags = [
-  "Good Service",
-  "Friendly Staff",
-  "Clean Place",
-  "Good Quality",
-  "Affordable Price",
-  "Quick Service",
-  "Helpful Staff",
-  "Well Organized",
-  "Good Value for Money",
-  "Long Waiting Time",
-  "Service is fast",
-  "Price is very good",
-  "Needs Improvement",
-];
-
-const languages = [
-  "English",
-  "Hindi",
-  "Hinglish",
-  "Punjabi",
-] as const;
-
-const tones = [
-  "Friendly",
-  "Professional",
-  "Casual",
-] as const;
-
 const ratingLabels = [
   "Select your rating",
   "Very Poor",
@@ -59,10 +31,14 @@ const ratingLabels = [
 interface ReviewFormProps {
   businessName: string;
   location?: string;
+  slug: string;
+  googleReviewUrl?: string;
 }
 export default function ReviewForm({
   businessName,
   location,
+  slug,
+  googleReviewUrl,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
 
@@ -76,6 +52,7 @@ export default function ReviewForm({
   const [tone, setTone] =
     useState<(typeof tones)[number]>("Casual");
 
+  const [feedback, setFeedback] = useState("");
   const [review, setReview] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -99,7 +76,7 @@ export default function ReviewForm({
     );
   }
 
-  // Generate AI review without written feedback
+  // Generate an optional draft from the customer's genuine experience
   async function generateReview(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -114,9 +91,9 @@ export default function ReviewForm({
       return;
     }
 
-    if (selectedTags.length === 0) {
+    if (selectedTags.length === 0 && !feedback.trim()) {
       setError(
-        "Please select at least one experience option."
+        "Please choose an option or describe your experience."
       );
       return;
     }
@@ -134,9 +111,10 @@ export default function ReviewForm({
           },
 
           body: JSON.stringify({
+            slug,
             rating,
             tags: selectedTags,
-            feedback: "",
+            feedback: feedback.trim(),
             language,
             tone,
           }),
@@ -320,6 +298,22 @@ export default function ReviewForm({
 
               </section>
 
+              <section>
+                <label htmlFor="customer-feedback" className="mb-2 block font-semibold">
+                  Describe your experience (optional)
+                </label>
+                <textarea
+                  id="customer-feedback"
+                  value={feedback}
+                  onChange={(event) => { setFeedback(event.target.value); resetDraft(); }}
+                  maxLength={1000}
+                  rows={4}
+                  placeholder="What actually happened? Include anything you liked or disliked."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm"
+                />
+                <p className="text-xs text-slate-400">Do not include private information, medical details, or other people's personal information. Your selected options and text are sent to our AI provider when you request a draft.</p>
+              </section>
+
               {/* Language Selection */}
               <section>
 
@@ -398,7 +392,7 @@ export default function ReviewForm({
                 disabled={
                   loading ||
                   rating === 0 ||
-                  selectedTags.length === 0
+                  (selectedTags.length === 0 && !feedback.trim())
                 }
                 className="flex w-full items-center justify-center gap-3 rounded-xl bg-indigo-600 px-5 py-4 font-semibold transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -525,6 +519,17 @@ export default function ReviewForm({
             </fieldset>
 
           </form>
+
+          {googleReviewUrl && (
+            <div className="space-y-3 border-t border-slate-800 p-5">
+              <p className="text-sm text-slate-300">You can write your own Google review without using AI, regardless of your rating.</p>
+              <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer"
+                 className="block rounded-xl border border-indigo-400 p-3 text-center font-semibold text-indigo-300 hover:bg-indigo-500/10">
+                Open Google review page
+              </a>
+              <p className="text-xs text-slate-400">Posting is your choice. ReviewAI does not post reviews automatically.</p>
+            </div>
+          )}
 
           {/* Privacy Footer */}
           <div className="border-t border-slate-800 p-5">

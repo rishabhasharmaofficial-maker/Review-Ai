@@ -9,6 +9,7 @@ import Business from "@/lib/db/models/Business";
 import User from "@/lib/db/models/User";
 
 import ReviewForm from "../ReviewForm";
+import { isGoogleReviewUrl } from "@/lib/validation/urls";
 
 interface ReviewPageProps {
   params: Promise<{
@@ -39,7 +40,7 @@ async function BusinessReviewContent({
     slug,
     isActive: true,
   })
-    .select("name city state country ownerId")
+    .select("name city state country ownerId googleReviewUrl")
     .lean();
 
   if (!business) {
@@ -69,6 +70,8 @@ async function BusinessReviewContent({
       key={slug}
       businessName={business.name}
       location={location}
+      slug={slug}
+      googleReviewUrl={isGoogleReviewUrl(business.googleReviewUrl) ? business.googleReviewUrl : undefined}
     />
   );
 }

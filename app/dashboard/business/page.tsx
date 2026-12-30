@@ -24,6 +24,8 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
+import { publicOrigin } from "@/lib/validation/urls";
+import ReviewLink from "./ReviewLink";
 
 async function MyBusinessesContent() {
 
@@ -59,6 +61,7 @@ async function MyBusinessesContent() {
     .sort({ createdAt: -1 })
     .lean();
 
+  const origin = publicOrigin();
   const totalBusinesses = businesses.length;
 
   const activeBusinesses = businesses.filter(
@@ -397,7 +400,9 @@ async function MyBusinessesContent() {
 
                   </div>
 
-                  {/* Upcoming Business Controls */}
+                  {origin && business.isActive && <ReviewLink url={origin + "/r/" + business.slug} />}
+
+                  {/* Business Controls */}
 
                   
 <div className="grid grid-cols-2 gap-3">
@@ -413,40 +418,23 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
-  {[
-    {
-      label: "Review Page",
-      icon: ExternalLink,
-    },
-    {
-      label: "QR Code",
-      icon: QrCode,
-    },
-    {
-      label: "Analytics",
-      icon: BarChart3,
-    },
-  ].map((item) => (
-
-    <button
-      key={item.label}
-      type="button"
-      disabled
-      className="flex cursor-not-allowed flex-col items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-slate-500"
-    >
-      <item.icon size={21} />
-
-      <span className="text-xs font-medium">
-        {item.label}
-      </span>
-
-      <span className="text-[10px]">
-        Coming Soon
-      </span>
-
-    </button>
-
-  ))}
+  {business.isActive ? (
+    <>
+      <Link href={"/r/" + business.slug} target="_blank"
+        className="flex flex-col items-center gap-2 rounded-xl border border-slate-700 p-4 text-slate-200">
+        <ExternalLink size={21} /> <span className="text-xs">Review Page</span>
+      </Link>
+      {origin ? (
+        <a href={"/api/businesses/" + business._id.toString() + "/qr"}
+          className="flex flex-col items-center gap-2 rounded-xl border border-slate-700 p-4 text-slate-200">
+          <QrCode size={21} /> <span className="text-xs">Download QR (SVG)</span>
+        </a>
+      ) : <p className="rounded-xl border border-slate-700 p-4 text-xs text-slate-400">Configure APP_URL to enable QR downloads.</p>}
+    </>
+  ) : null}
+  <button type="button" disabled className="flex flex-col items-center gap-2 rounded-xl border border-slate-800 p-4 text-slate-500">
+    <BarChart3 size={21} /><span className="text-xs">Analytics — coming soon</span>
+  </button>
 
 </div>
 

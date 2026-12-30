@@ -188,16 +188,14 @@ export default function RegisterPage() {
               </h2>
 
               <p className="text-sm text-slate-300">
-                Your ReviewAI account has been registered.
-                Sign-in functionality is coming in the next
-                development step.
+                Your ReviewAI account has been registered. Sign in to manage your business.
               </p>
 
               <Link
-                href="/"
+                href="/login"
                 className="block rounded-xl bg-indigo-600 px-5 py-3 font-semibold hover:bg-indigo-500"
               >
-                Back to Home
+                Sign In
               </Link>
 
             </div>
