@@ -70,13 +70,13 @@ export default function Home() {
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">
 
-          <a
+          <Link
             href="/r/demo"
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-semibold transition hover:bg-indigo-500"
           >
             Try Review Demo
             <ArrowRight size={20} />
-          </a>
+          </Link>
 
           <a
             href="#how-it-works"

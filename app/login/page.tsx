@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 
 import {
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 export default function LoginPage() {
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -63,9 +65,9 @@ export default function LoginPage() {
       }
 
       setSuccess(true);
-setPassword("");
-
-window.location.assign("/dashboard");
+      setPassword("");
+      router.replace("/dashboard");
+      router.refresh();
 
     } catch {
       setError(

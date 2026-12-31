@@ -326,7 +326,7 @@ export default function ReviewForm({
                   placeholder="What actually happened? Include anything you liked or disliked."
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm"
                 />
-                <p className="text-xs text-slate-400">Do not include private information, medical details, or other people's personal information. Your selected options and text are sent to our AI provider when you request a draft.</p>
+                <p className="text-xs text-slate-400">Do not include private information, medical details, or other people&apos;s personal information. Your selected options and text are sent to our AI provider when you request a draft.</p>
               </section>
 
               {/* Language Selection */}
