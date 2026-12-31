@@ -2,9 +2,14 @@
 import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { connectDB } from "@/lib/db/mongoose";
+import Business from "@/lib/db/models/Business";
+import User from "@/lib/db/models/User";
+import AIUsage from "@/lib/db/models/AIUsage";
 
 // Validate customer inputs
 const reviewSchema = z.object({
+  businessSlug: z.string().min(3).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   rating: z.number().int().min(1).max(5),
 
   tags: z.array(
@@ -66,6 +71,7 @@ export async function POST(request: Request) {
 
     
     const {
+      businessSlug,
       rating,
       tags,
       feedback,
@@ -81,6 +87,20 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    await connectDB();
+
+    if (businessSlug !== "demo") {
+      const business = await Business.findOne({ slug: businessSlug, isActive: true })
+        .select("ownerId").lean();
+      const owner = business && await User.exists({
+        _id: business.ownerId, role: "business", isActive: true,
+      });
+
+      if (!owner) {
+        return NextResponse.json({ error: "Business unavailable." }, { status: 404 });
+      }
     }
 
     // Initialize Groq AI
@@ -226,12 +246,12 @@ Rules:
       tone,
     });
 
-    // Generate AI-assisted review
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    const usage = await AIUsage.create({ businessSlug, model, status: "pending" });
+
     const completion =
       await groq.chat.completions.create({
-        model:
-          process.env.GROQ_MODEL ||
-          "openai/gpt-oss-20b",
+        model,
 
         messages: [
           {
@@ -246,10 +266,23 @@ Rules:
 
         temperature: 0.4,
         max_completion_tokens: 1024,
+      }).catch(async (error: unknown) => {
+        await AIUsage.updateOne({ _id: usage._id }, { $set: { status: "failed" } });
+        throw error;
       });
 
     const review =
       completion.choices[0]?.message?.content?.trim();
+
+    await AIUsage.updateOne({ _id: usage._id }, {
+      $set: {
+        status: "completed",
+        draftGenerated: Boolean(review),
+        model: completion.model || model,
+        inputTokens: completion.usage?.prompt_tokens ?? null,
+        outputTokens: completion.usage?.completion_tokens ?? null,
+      },
+    });
 
     if (!review) {
       return NextResponse.json(

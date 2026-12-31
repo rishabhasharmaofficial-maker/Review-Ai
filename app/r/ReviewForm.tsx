@@ -58,11 +58,13 @@ const ratingLabels = [
 
 interface ReviewFormProps {
   businessName: string;
+  businessSlug?: string;
   location?: string;
   googleReviewUrl?: string;
 }
 export default function ReviewForm({
   businessName,
+  businessSlug = "demo",
   location,
   googleReviewUrl,
 }: ReviewFormProps) {
@@ -136,6 +138,7 @@ export default function ReviewForm({
           },
 
           body: JSON.stringify({
+            businessSlug,
             rating,
             tags: selectedTags,
             feedback: "",

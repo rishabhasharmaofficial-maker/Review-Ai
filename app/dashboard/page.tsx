@@ -124,6 +124,8 @@ async function DashboardContent() {
     .select("name email role isActive")
     .lean();
 
+  if (user?.isActive && user.role === "admin") redirect("/admin");
+
   // Verify account status and permissions
   if (
     !user ||

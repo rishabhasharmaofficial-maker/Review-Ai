@@ -81,6 +81,7 @@ async function BusinessReviewContent({
     <ReviewForm
       key={slug}
       businessName={business.name}
+      businessSlug={slug}
       location={location}
       googleReviewUrl={googleReviewUrl}
     />
