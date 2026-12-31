@@ -213,7 +213,7 @@ export async function GET() {
       ownerId,
     })
       .select(
-        "name slug category description address city state country phone website googleReviewUrl logo isActive createdAt updatedAt"
+        "name slug category description address city state country phone website googleReviewUrl logo isActive pendingApproval createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();
@@ -293,6 +293,10 @@ export async function POST(request: Request) {
     // Ensure model indexes are initialized
     await Business.init();
 
+    if (await Business.exists({ ownerId, pendingApproval: true })) {
+      return respond({ success: false, error: "You already have a business request awaiting approval." }, 409);
+    }
+
     const slug = generateSlug(data.name);
 
     // Owner ID is obtained from session,
@@ -301,13 +305,14 @@ export async function POST(request: Request) {
       ...data,
       ownerId,
       slug,
-      isActive: true,
+      isActive: false,
+      pendingApproval: true,
     });
 
     return respond(
       {
         success: true,
-        message: "Business created successfully.",
+        message: "Business request submitted for admin approval.",
 
         business: {
           _id: business._id.toString(),
@@ -315,6 +320,7 @@ export async function POST(request: Request) {
           slug: business.slug,
           logo: business.logo,
           isActive: business.isActive,
+          pendingApproval: business.pendingApproval,
           createdAt: business.createdAt,
           updatedAt: business.updatedAt,
         },
@@ -334,7 +340,7 @@ export async function POST(request: Request) {
         {
           success: false,
           error:
-            "Business identifier already exists. Please retry.",
+            "A business request or identifier already exists. Check My Businesses before trying again.",
         },
         409
       );

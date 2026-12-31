@@ -235,12 +235,11 @@ export default function BusinessForm({
             </div>
 
             <h1 className="text-3xl font-bold">
-              Business Created!
+              Business Request Submitted!
             </h1>
 
             <p className="mt-3 leading-relaxed text-slate-400">
-              Your business profile has been
-              successfully saved.
+              Your business request is pending admin approval. Contact ReviewAI to arrange payment and activation.
             </p>
 
             <div className="my-7 rounded-2xl border border-slate-700 bg-slate-950 p-5 text-left">
@@ -268,9 +267,7 @@ export default function BusinessForm({
             </div>
 
             <p className="mb-6 text-sm text-slate-400">
-              Your customer review page and QR code
-              will be available after the next
-              setup phase.
+              Your customer review page and QR code will unlock after approval. AI credits will be assigned separately.
             </p>
 
             <Link
@@ -283,19 +280,6 @@ export default function BusinessForm({
               <ArrowRight size={20} />
 
             </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                setBusiness(null);
-                setError("");
-              }}
-              className="mt-4 w-full rounded-xl border border-slate-700 px-5 py-3 text-sm text-slate-300 transition hover:bg-slate-800"
-            >
-
-              Add Another Business
-
-            </button>
 
           </div>
 
@@ -314,12 +298,11 @@ export default function BusinessForm({
               </div>
 
               <h1 className="text-3xl font-bold">
-                Register Your Business
+                Request New Business
               </h1>
 
               <p className="mt-3 text-sm text-slate-400">
-                Start growing your business
-                with ReviewAI.
+                Submit your details for approval. Paid services unlock only after admin activation.
               </p>
 
             </div>
@@ -654,7 +637,7 @@ export default function BusinessForm({
                         className="animate-spin"
                       />
 
-                      Creating your business...
+                      Submitting your request...
 
                     </>
 
@@ -664,7 +647,7 @@ export default function BusinessForm({
 
                       <PlusCircle size={21} />
 
-                      Create My Business
+                      Submit Business Request
 
                     </>
 

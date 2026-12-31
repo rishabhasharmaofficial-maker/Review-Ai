@@ -26,7 +26,7 @@ GROQ_OUTPUT_INR_PER_MILLION=
 
 Use a randomly generated AUTH_SECRET (at least 32 bytes of entropy). Use actual provider rates converted to INR, not estimated credit prices. Estimates exclude unpriced usage, failed calls and tax; verify against the provider invoice.
 
-Register a separate private admin account in local development, then set its existing user document's role to admin in Atlas. Keep shop owners as business users. Admin: /admin. Business: /dashboard/business. Allocate credits before testing the shop-specific review URL. One attempted AI call spends one credit; requests rejected before reservation do not spend credits.
+Register a separate private admin account in local development, then set its existing user document's role to admin in Atlas. Keep shop owners as business users. Admin: /admin. Business: /dashboard/business. New business requests are inactive and pending until an admin verifies payment and approves them. Each owner may have one pending request at a time; further shops require separate approval. Approve first, then allocate credits before testing the shop-specific review URL. Existing active shops retain their status. One attempted AI call spends one credit; requests rejected before reservation do not spend credits.
 
 ## Controlled production pilot
 

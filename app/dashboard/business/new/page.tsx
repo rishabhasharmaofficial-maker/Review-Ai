@@ -8,7 +8,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 
-import {
+import Business, {
   BUSINESS_CATEGORIES,
 } from "@/lib/db/models/Business";
 
@@ -36,6 +36,10 @@ async function ProtectedBusinessPage() {
 
   if (!user) {
     redirect("/dashboard");
+  }
+
+  if (await Business.exists({ ownerId, pendingApproval: true })) {
+    redirect("/dashboard/business");
   }
 
   return (

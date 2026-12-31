@@ -46,6 +46,7 @@ export interface IBusiness {
   googleReviewUrl: string;
   logo: string;
   isActive: boolean;
+  pendingApproval?: boolean;
   aiCreditsRemaining: number;
   aiCreditsUsed: number;
   lastAIRequestAt?: Date;
@@ -159,8 +160,9 @@ const BusinessSchema = new Schema<IBusiness>(
 
     isActive: {
       type: Boolean,
-      default: true,
+      default: false,
     },
+    pendingApproval: { type: Boolean, default: false },
 
     aiCreditsRemaining: { type: Number, default: 0, min: 0 },
     aiCreditsUsed: { type: Number, default: 0, min: 0 },
@@ -171,6 +173,11 @@ const BusinessSchema = new Schema<IBusiness>(
     timestamps: true,
     collection: "businesses",
   }
+);
+
+BusinessSchema.index(
+  { ownerId: 1 },
+  { name: "one_pending_business_per_owner", unique: true, partialFilterExpression: { pendingApproval: true } }
 );
 
 // Prevent model recompilation errors

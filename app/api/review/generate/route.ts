@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Live AI demo is available to administrators only." }, { status: 403 });
       }
     } else {
-      const business = await Business.findOne({ slug: businessSlug, isActive: true })
+      const business = await Business.findOne({ slug: businessSlug, isActive: true, pendingApproval: { $ne: true } })
         .select("ownerId").lean();
       const owner = business && await User.exists({
         _id: business.ownerId, role: "business", isActive: true,
@@ -264,14 +264,14 @@ Rules:
       const now = new Date();
       const reservation = await Business.updateOne(
         {
-          _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 },
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
           $or: [{ lastAIRequestAt: null }, { lastAIRequestAt: { $lte: new Date(now.getTime() - 5000) } }],
         },
         { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 }, $set: { lastAIRequestAt: now } }
       );
       if (reservation.modifiedCount !== 1) {
         const hasCredits = await Business.exists({
-          _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 },
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
         });
         return NextResponse.json(
           { error: hasCredits ? "Please wait a few seconds before generating another review." : "This business has no AI credits available or is inactive." },

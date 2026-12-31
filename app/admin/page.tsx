@@ -53,7 +53,7 @@ async function addCredits(slug: string, formData: FormData) {
   }
 
   const result = await Business.updateOne(
-    { slug },
+    { slug, pendingApproval: { $ne: true } },
     { $inc: { aiCreditsRemaining: amount } }
   );
   if (result.matchedCount !== 1) notFound();
@@ -63,7 +63,10 @@ async function addCredits(slug: string, formData: FormData) {
 async function setShopActive(slug: string, active: boolean) {
   "use server";
   await requireAdmin();
-  const result = await Business.updateOne({ slug }, { $set: { isActive: active } });
+  const result = await Business.updateOne(
+    active ? { slug } : { slug, pendingApproval: { $ne: true } },
+    { $set: { isActive: active, pendingApproval: false } }
+  );
   if (result.matchedCount !== 1) notFound();
   revalidatePath("/admin");
 }
@@ -85,7 +88,7 @@ async function AdminContent() {
     { $isNumber: "$outputTokens" },
   ] };
   const [businesses, owners, usage] = await Promise.all([
-    Business.find().select("name slug category city ownerId isActive googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
+    Business.find().select("name slug category city ownerId isActive pendingApproval googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
     User.find({ role: "business" }).select("name email isActive").lean(),
     AIUsage.aggregate<Usage>([
       { $group: {
@@ -115,7 +118,7 @@ async function AdminContent() {
   const ownerById = new Map(owners.map((owner) => [owner._id.toString(), owner]));
   const usageBySlug = new Map(usage.map((item) => [item._id, item]));
   const active = businesses.filter((business) =>
-    business.isActive && ownerById.get(business.ownerId.toString())?.isActive
+    business.isActive && !business.pendingApproval && ownerById.get(business.ownerId.toString())?.isActive
   ).length;
   const total = (key: "requests" | "credits" | "credits30" | "drafts" | "failed" | "pending" | "missingUsage" | "input" | "output") =>
     usage.reduce((sum, item) => sum + item[key], 0);
@@ -128,10 +131,12 @@ async function AdminContent() {
     usage.reduce((sum, item) => sum + item.costInput, 0),
     usage.reduce((sum, item) => sum + item.costOutput, 0),
   );
+  const pendingShops = businesses.filter((business) => business.pendingApproval === true).length;
   const cards = [
     ["Registered shops", businesses.length],
     ["Active shops", active],
-    ["Inactive shops", businesses.length - active],
+    ["Pending approval", pendingShops],
+    ["Inactive shops", businesses.length - active - pendingShops],
     ["Business accounts", owners.length],
     ["Shop credits remaining", businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0)],
     ["Shop credits spent", businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0)],
@@ -149,7 +154,8 @@ async function AdminContent() {
       name: business.name,
       detail: [business.category, business.city].filter(Boolean).join(" · "),
       owner: owner?.email || "Unavailable",
-      status: business.isActive && owner?.isActive ? "Active" : "Inactive",
+      status: business.pendingApproval ? "Pending approval" : !business.isActive ? "Suspended" : owner?.isActive ? "Active" : "Owner unavailable",
+      pendingApproval: business.pendingApproval === true,
       google: business.googleReviewUrl ? "Configured" : "Not configured",
       isActive: business.isActive,
       ownerActive: Boolean(owner?.isActive),
@@ -157,7 +163,7 @@ async function AdminContent() {
       spent: business.aiCreditsUsed ?? 0,
       usage: usageBySlug.get(business.slug),
     };
-  }).sort((a, b) => (b.usage?.credits || 0) - (a.usage?.credits || 0));
+  }).sort((a, b) => Number(b.pendingApproval) - Number(a.pendingApproval) || (b.usage?.credits || 0) - (a.usage?.credits || 0));
 
   return (
     <main className="min-h-screen bg-[#0b0f1a] px-4 py-8 text-white sm:px-8">
@@ -182,8 +188,8 @@ async function AdminContent() {
         </section>
         <section className="space-y-4">
           <div>
-            <h2 className="text-xl font-semibold">Credit Management</h2>
-            <p className="mt-1 text-sm text-slate-400">Select a shop and add AI credits to its balance.</p>
+            <h2 className="text-xl font-semibold">Shop Approvals &amp; Credit Management</h2>
+            <p className="mt-1 text-sm text-slate-400">Verify payment before approving a shop. Allocate credits separately after approval.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {rows.map((row) => (
@@ -193,7 +199,7 @@ async function AdminContent() {
                     <h3 className="break-words font-semibold">{row.name}</h3>
                     <p className="break-all text-xs text-slate-400">{row.owner}</p>
                   </div>
-                  <span className={row.status === "Active" ? "text-sm text-emerald-400" : "text-sm text-slate-400"}>{row.status}</span>
+                  <span className={row.pendingApproval ? "text-sm text-amber-400" : row.status === "Active" ? "text-sm text-emerald-400" : "text-sm text-slate-400"}>{row.status}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -206,17 +212,18 @@ async function AdminContent() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-400">Estimated AI expense: <span className="font-semibold text-white">{formatCost(row.usage?.costInput ?? 0, row.usage?.costOutput ?? 0)}</span>{pricingReady && <span className="ml-2 text-xs">({row.usage?.pricedCalls ?? 0} of {row.usage?.credits ?? 0} completed calls)</span>}</p>
-                <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
+                {!row.pendingApproval && <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
                   <label className="min-w-[100px] flex-1 text-xs text-slate-400">
                     Credits to add
                     <input name="credits" type="number" min={1} max={100000} step={1} required
                       defaultValue={10} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
                   </label>
                   <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Add Credits</button>
-                </form>
-                <form action={setShopActive.bind(null, row.slug, !row.isActive)}>
-                  <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive ? "border-red-500/40 text-red-400" : "border-emerald-500/40 text-emerald-400"}`}>
-                    {row.isActive ? "Suspend shop" : "Reactivate shop"}
+                </form>}
+                {row.pendingApproval && <p className="text-sm text-amber-400">Payment verification required. Review page and QR code are locked.</p>}
+                <form action={setShopActive.bind(null, row.slug, row.pendingApproval || !row.isActive)}>
+                  <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive && !row.pendingApproval ? "border-red-500/40 text-red-400" : "border-emerald-500/40 text-emerald-400"}`}>
+                    {row.pendingApproval ? "Approve shop" : row.isActive ? "Suspend shop" : "Reactivate shop"}
                   </button>
                 </form>
                 {!row.ownerActive && <p className="text-xs text-amber-400">Shop owner account is unavailable or inactive.</p>}

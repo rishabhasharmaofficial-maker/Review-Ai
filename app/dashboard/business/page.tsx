@@ -60,9 +60,10 @@ async function MyBusinessesContent() {
     .lean();
 
   const totalBusinesses = businesses.length;
+  const hasPendingRequest = businesses.some((business) => business.pendingApproval === true);
 
   const activeBusinesses = businesses.filter(
-    (business) => business.isActive
+    (business) => business.isActive && !business.pendingApproval
   ).length;
 
   const connectedBusinesses = businesses.filter(
@@ -126,21 +127,21 @@ async function MyBusinessesContent() {
             </h1>
 
             <p className="mt-2 text-sm text-slate-400">
-              Manage your registered businesses.
+              Manage your approved businesses and pending requests.
             </p>
 
           </div>
 
-          <Link
+          {hasPendingRequest ? <span className="rounded-xl border border-amber-500/30 px-5 py-3 text-sm text-amber-400">Request awaiting approval</span> : <Link
             href="/dashboard/business/new"
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold transition hover:bg-indigo-500"
           >
 
             <Plus size={20} />
 
-            Add Business
+            Request New Business
 
-          </Link>
+          </Link>}
 
         </div>
 
@@ -223,8 +224,7 @@ async function MyBusinessesContent() {
             </h3>
 
             <p className="mx-auto mt-3 max-w-md text-sm text-slate-400">
-              Register your first business to
-              start setting up customer reviews.
+              Request your first business. Your review page and QR code unlock after admin approval.
             </p>
 
             <Link
@@ -234,7 +234,7 @@ async function MyBusinessesContent() {
 
               <Plus size={20} />
 
-              Register Business
+              Request Business
 
             </Link>
 
@@ -292,15 +292,15 @@ async function MyBusinessesContent() {
 
                     <span
                       className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                        business.isActive
+                        business.pendingApproval
+                          ? "bg-amber-500/10 text-amber-400"
+                          : business.isActive
                           ? "bg-emerald-500/10 text-emerald-400"
                           : "bg-slate-700 text-slate-400"
                       }`}
                     >
 
-                      {business.isActive
-                        ? "Active"
-                        : "Inactive"}
+                      {business.pendingApproval ? "Pending approval" : business.isActive ? "Active" : "Suspended"}
 
                     </span>
 
@@ -408,7 +408,9 @@ async function MyBusinessesContent() {
 
                   </div>
 
-                  {/* Upcoming Business Controls */}
+                  {business.pendingApproval && <p className="my-4 rounded-xl border border-amber-500/20 p-3 text-sm text-amber-400">Awaiting payment verification and admin approval. QR codes and AI reviews are locked.</p>}
+
+                  {/* Business Controls */}
 
                   
 <div className="grid grid-cols-2 gap-3">
@@ -424,7 +426,7 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
-  {business.isActive && (
+  {business.isActive && !business.pendingApproval && (
     <>
       <Link
         href={`/r/${business.slug}`}

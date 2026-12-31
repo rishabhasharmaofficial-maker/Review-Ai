@@ -104,13 +104,13 @@ async function DashboardContent() {
   }
 
   const businesses = await Business.find({ ownerId: session.user.id })
-    .select("slug isActive aiCreditsRemaining aiCreditsUsed").lean();
+    .select("slug isActive pendingApproval aiCreditsRemaining aiCreditsUsed").lean();
   const drafts = await AIUsage.countDocuments({
     businessSlug: { $in: businesses.map((business) => business.slug) },
     status: "completed", draftGenerated: true,
   });
   const statistics = [
-    { title: "Active Businesses", value: businesses.filter((business) => business.isActive).length, icon: Users, color: "text-indigo-400", background: "bg-indigo-500/10" },
+    { title: "Active Businesses", value: businesses.filter((business) => business.isActive && !business.pendingApproval).length, icon: Users, color: "text-indigo-400", background: "bg-indigo-500/10" },
     { title: "AI Reviews Generated", value: drafts, icon: Sparkles, color: "text-purple-400", background: "bg-purple-500/10" },
     { title: "AI Credits Remaining", value: businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0), icon: QrCode, color: "text-emerald-400", background: "bg-emerald-500/10" },
     { title: "AI Credits Spent", value: businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0), icon: BarChart3, color: "text-blue-400", background: "bg-blue-500/10" },

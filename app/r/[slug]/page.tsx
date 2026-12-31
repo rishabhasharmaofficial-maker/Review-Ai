@@ -38,6 +38,7 @@ async function BusinessReviewContent({
   const business = await Business.findOne({
     slug,
     isActive: true,
+    pendingApproval: { $ne: true },
   })
     .select("name city state country ownerId googleReviewUrl")
     .lean();
