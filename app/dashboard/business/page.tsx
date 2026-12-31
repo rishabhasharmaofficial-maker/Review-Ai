@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Loader2,
   Pencil,
-  QrCode,
   BarChart3,
   ExternalLink,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
+import BusinessQRCode from "./BusinessQRCode";
 
 async function MyBusinessesContent() {
 
@@ -413,20 +413,22 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
-  {[
-    {
-      label: "Review Page",
-      icon: ExternalLink,
-    },
-    {
-      label: "QR Code",
-      icon: QrCode,
-    },
-    {
-      label: "Analytics",
-      icon: BarChart3,
-    },
-  ].map((item) => (
+  {business.isActive && (
+    <>
+      <Link
+        href={`/r/${business.slug}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex flex-col items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-600/10 p-4 text-indigo-400 transition hover:bg-indigo-600/20"
+      >
+        <ExternalLink size={21} />
+        <span className="text-xs font-medium">Review Page</span>
+      </Link>
+      <BusinessQRCode slug={business.slug} />
+    </>
+  )}
+
+  {[{ label: "Analytics", icon: BarChart3 }].map((item) => (
 
     <button
       key={item.label}
