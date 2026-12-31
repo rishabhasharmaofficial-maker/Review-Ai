@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import { allowRequest } from "@/lib/request-limit";
 
 // Login input validation
 const loginSchema = z.object({
@@ -68,9 +69,7 @@ callbacks: {
 
       async authorize(credentials) {
 
-        // Allow local testing until production
-        // authentication security is completed.
-        if (process.env.NODE_ENV !== "development") {
+        if (process.env.NODE_ENV !== "development" && process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true") {
           return null;
         }
 
@@ -86,6 +85,11 @@ callbacks: {
 
         // Connect to MongoDB
         await connectDB();
+
+        if (process.env.NODE_ENV !== "development") {
+          if (!await allowRequest("login:global", 300, 15 * 60_000) ||
+              !await allowRequest(`login:${email}`, 10, 15 * 60_000)) return null;
+        }
 
         // Find registered user
         const user = await User.findOne({

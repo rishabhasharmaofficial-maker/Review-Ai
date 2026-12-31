@@ -20,6 +20,9 @@ type Usage = {
   input: number;
   output: number;
   lastActivity: Date;
+  costInput: number;
+  costOutput: number;
+  pricedCalls: number;
 };
 
 async function logout() {
@@ -69,6 +72,18 @@ async function AdminContent() {
   await requireAdmin();
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const pricedModel = process.env.GROQ_PRICED_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+  const inputRate = process.env.GROQ_INPUT_INR_PER_MILLION;
+  const outputRate = process.env.GROQ_OUTPUT_INR_PER_MILLION;
+  const pricingReady = Boolean(inputRate?.trim() && outputRate?.trim() &&
+    Number.isFinite(Number(inputRate)) && Number.isFinite(Number(outputRate)) &&
+    Number(inputRate) >= 0 && Number(outputRate) >= 0);
+  const priced = { $and: [
+    { $eq: ["$status", "completed"] },
+    { $eq: ["$model", pricedModel] },
+    { $isNumber: "$inputTokens" },
+    { $isNumber: "$outputTokens" },
+  ] };
   const [businesses, owners, usage] = await Promise.all([
     Business.find().select("name slug category city ownerId isActive googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
     User.find({ role: "business" }).select("name email isActive").lean(),
@@ -89,6 +104,9 @@ async function AdminContent() {
         ] }, 1, 0] } },
         input: { $sum: "$inputTokens" },
         output: { $sum: "$outputTokens" },
+        costInput: { $sum: { $cond: [priced, "$inputTokens", 0] } },
+        costOutput: { $sum: { $cond: [priced, "$outputTokens", 0] } },
+        pricedCalls: { $sum: { $cond: [priced, 1, 0] } },
         lastActivity: { $max: "$createdAt" },
       } },
     ]),
@@ -101,6 +119,15 @@ async function AdminContent() {
   ).length;
   const total = (key: "requests" | "credits" | "credits30" | "drafts" | "failed" | "pending" | "missingUsage" | "input" | "output") =>
     usage.reduce((sum, item) => sum + item[key], 0);
+  const formatCost = (input: number, output: number) => pricingReady
+    ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 4, minimumFractionDigits: 2 })
+      .format((input * Number(inputRate) + output * Number(outputRate)) / 1_000_000)
+    : "Not configured";
+  const pricedCalls = usage.reduce((sum, item) => sum + item.pricedCalls, 0);
+  const totalCost = formatCost(
+    usage.reduce((sum, item) => sum + item.costInput, 0),
+    usage.reduce((sum, item) => sum + item.costOutput, 0),
+  );
   const cards = [
     ["Registered shops", businesses.length],
     ["Active shops", active],
@@ -144,6 +171,15 @@ async function AdminContent() {
             <button className="rounded-xl border border-slate-700 px-4 py-2 text-sm">Log out</button>
           </form>
         </header>
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <p className="text-sm text-slate-400">Estimated AI expense · tracked lifetime</p>
+          <p className="mt-2 text-3xl font-bold">{totalCost}</p>
+          <p className="mt-2 text-xs text-slate-400">
+            {pricingReady
+              ? `${pricedCalls} of ${total("credits")} completed calls covered at configured rates for ${pricedModel}. Failed, pending, missing-token and other-model costs are excluded. This is not an invoice.`
+              : "Configure GROQ_INPUT_INR_PER_MILLION and GROQ_OUTPUT_INR_PER_MILLION to enable estimates."}
+          </p>
+        </section>
         <section className="space-y-4">
           <div>
             <h2 className="text-xl font-semibold">Credit Management</h2>
@@ -169,6 +205,7 @@ async function AdminContent() {
                     <p className="text-2xl font-bold">{row.spent.toLocaleString("en-IN")}</p>
                   </div>
                 </div>
+                <p className="text-sm text-slate-400">Estimated AI expense: <span className="font-semibold text-white">{formatCost(row.usage?.costInput ?? 0, row.usage?.costOutput ?? 0)}</span>{pricingReady && <span className="ml-2 text-xs">({row.usage?.pricedCalls ?? 0} of {row.usage?.credits ?? 0} completed calls)</span>}</p>
                 <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
                   <label className="min-w-[100px] flex-1 text-xs text-slate-400">
                     Credits to add

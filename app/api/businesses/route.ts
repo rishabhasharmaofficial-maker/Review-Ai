@@ -7,6 +7,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import { allowRequest } from "@/lib/request-limit";
 import Business, {
   BUSINESS_CATEGORIES,
 } from "@/lib/db/models/Business";
@@ -241,7 +242,7 @@ export async function POST(request: Request) {
 
     // Local development only until production
     // security controls are implemented.
-    if (process.env.NODE_ENV !== "development") {
+    if (process.env.NODE_ENV !== "development" && process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true") {
       return respond(
         {
           success: false,
@@ -283,6 +284,11 @@ export async function POST(request: Request) {
     }
 
     const data = validation.data;
+
+    if (process.env.NODE_ENV !== "development" &&
+        !await allowRequest(`business:create:${ownerId}`, 10, 60 * 60_000)) {
+      return respond({ success: false, error: "Business creation limit reached. Try again later." }, 429);
+    }
 
     // Ensure model indexes are initialized
     await Business.init();

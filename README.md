@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ReviewAI
 
-## Getting Started
+Customer feedback and AI-assisted review drafts for businesses. Customers must approve accurate drafts before posting; posting to Google is manual.
 
-First, run the development server:
+## Local development
+
+Node.js 22 LTS and MongoDB Atlas are required.
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local` (never commit it):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```dotenv
+MONGODB_URI=
+AUTH_SECRET=
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-20b
+# Optional expense estimates, INR per million tokens for one model:
+GROQ_PRICED_MODEL=openai/gpt-oss-20b
+GROQ_INPUT_INR_PER_MILLION=
+GROQ_OUTPUT_INR_PER_MILLION=
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use a randomly generated AUTH_SECRET (at least 32 bytes of entropy). Use actual provider rates converted to INR, not estimated credit prices. Estimates exclude unpriced usage, failed calls and tax; verify against the provider invoice.
 
-## Learn More
+Register a separate private admin account in local development, then set its existing user document's role to admin in Atlas. Keep shop owners as business users. Admin: /admin. Business: /dashboard/business. Allocate credits before testing the shop-specific review URL. One attempted AI call spends one credit; requests rejected before reservation do not spend credits.
 
-To learn more about Next.js, take a look at the following resources:
+## Controlled production pilot
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run `npm ci`, `npm run build`, and smoke-test the built app using `npm start`. On the hosting platform configure the same server-only environment variables and a reachable MongoDB deployment. Set the public HTTPS app URL in Auth.js as AUTH_URL where necessary. Production sign-in and business writes are opt-in: REVIEWAI_ENABLE_PRODUCTION_ACCESS=true. Public registration stays closed unless REVIEWAI_OPEN_REGISTRATION=true. Leave it closed for the initial pilot. Provision pilot accounts locally using the intended database or an authorized administrative process. Never change NODE_ENV to development to bypass guards.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Production login is capped per account and globally, registration globally, and business creation per owner. Shop AI requests have a five-second cooldown plus a prepaid credit limit. These are basic limits, not comprehensive bot protection or a security audit. Use platform abuse protection and monitor provider spend before opening public access. Verify HTTPS, sessions, owner isolation, admin-only controls, zero-credit handling, QR scans from a separate device, and direct Google review links. QR codes printed from localhost will not work on customers' phones.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Public launch still needs a security review, password recovery, email verification, privacy/terms, and billing integration if subscriptions are offered.

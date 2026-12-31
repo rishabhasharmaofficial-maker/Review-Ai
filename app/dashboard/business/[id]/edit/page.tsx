@@ -165,9 +165,7 @@ async function updateBusiness(
   const editUrl =
     `/dashboard/business/${id}/edit`;
 
-  // Keep business updates development-only
-  // until production security is implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== "development" && process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true") {
     redirect(`${editUrl}?error=disabled`);
   }
 
