@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 
@@ -71,34 +71,6 @@ export default function ReviewForm({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [approved, setApproved] = useState(false);
-  const [feedbackText, setFeedbackText] = useState("");
-  const [feedbackSaved, setFeedbackSaved] = useState(false);
-  const [savingFeedback, setSavingFeedback] = useState(false);
-  const feedbackId = useRef<string | null>(null);
-
-  async function submitFeedback() {
-    if (businessSlug === "demo" || !rating || feedbackSaved || savingFeedback) return;
-    setError("");
-    setSavingFeedback(true);
-    try {
-      feedbackId.current ??= crypto.randomUUID();
-      const response = await fetch("/api/review/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessSlug, eventId: feedbackId.current, kind: "feedback",
-          rating, tags: selectedTags, comment: feedbackText,
-        }),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.success) throw new Error(data?.error || "Unable to save feedback.");
-      setFeedbackSaved(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to save feedback.");
-    } finally {
-      setSavingFeedback(false);
-    }
-  }
 
   function trackGoogleClick() {
     if (businessSlug === "demo") return;
@@ -137,7 +109,7 @@ export default function ReviewForm({
   ) {
     event.preventDefault();
 
-    if (loading || savingFeedback) return;
+    if (loading) return;
 
     resetDraft();
 
@@ -206,12 +178,6 @@ export default function ReviewForm({
     try {
       await navigator.clipboard.writeText(review);
 
-      if (googleReviewUrl) {
-        trackGoogleClick();
-        window.location.assign(googleReviewUrl);
-        return;
-      }
-
       setCopied(true);
 
       setTimeout(() => {
@@ -267,10 +233,20 @@ export default function ReviewForm({
 
           </div>
 
+          {googleReviewUrl && !review && (
+            <div className="space-y-3 px-6 pt-6 text-center sm:px-8">
+              <a href={googleReviewUrl} onClick={trackGoogleClick}
+                className="block w-full rounded-xl bg-indigo-600 px-5 py-4 text-center font-semibold text-white transition hover:bg-indigo-500">
+                Write a Google Review Directly
+              </a>
+              <p className="text-xs text-slate-400">Or use the optional AI review writer below.</p>
+            </div>
+          )}
+
           <form onSubmit={generateReview}>
 
             <fieldset
-              disabled={loading || savingFeedback}
+              disabled={loading}
               className="min-w-0 space-y-7 p-6 sm:p-8"
             >
 
@@ -360,26 +336,6 @@ export default function ReviewForm({
                 </p>
 
               </section>
-
-              {businessSlug !== "demo" && (
-                <section className="space-y-3 rounded-xl border border-slate-700 p-4">
-                  <h2 className="font-semibold">Send feedback to the shop</h2>
-                  <p className="text-xs text-slate-400">Optional. Your selected rating, experience options and comment will be visible to this shop owner. This is not a Google review. Do not include personal or sensitive information.</p>
-                  {feedbackSaved ? (
-                    <p role="status" className="text-sm text-emerald-400">Feedback submitted. Thank you!</p>
-                  ) : (
-                    <>
-                      <textarea aria-label="Optional feedback for the shop" placeholder="Optional comment" maxLength={1000} rows={3}
-                        value={feedbackText} onChange={e => setFeedbackText(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm" />
-                      <button type="button" onClick={submitFeedback} disabled={!rating || savingFeedback}
-                        className="w-full rounded-xl border border-indigo-500/50 px-4 py-3 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50">
-                        {savingFeedback ? "Submitting feedback..." : "Submit Feedback to Shop"}
-                      </button>
-                    </>
-                  )}
-                </section>
-              )}
 
               {/* Language Selection */}
               <section>
@@ -554,16 +510,22 @@ export default function ReviewForm({
                     ) : (
                       <>
                         <Copy size={20} />
-                        {googleReviewUrl ? "Copy & Open Google Reviews" : "Copy Review"}
+                        Copy Review
                       </>
                     )}
 
                   </button>
 
                   {googleReviewUrl && (
-                    <p className="text-center text-xs text-slate-400">
-                      Paste your draft on Google and submit it yourself.
-                    </p>
+                    <>
+                      <a href={googleReviewUrl} onClick={trackGoogleClick}
+                        className="block w-full rounded-xl bg-indigo-600 px-5 py-4 text-center font-semibold text-white transition hover:bg-indigo-500">
+                        Write a Google Review Directly
+                      </a>
+                      <p className="text-center text-xs text-slate-400">
+                        Copy your approved draft, then open Google, paste it and submit your review yourself. You can also write your own review.
+                      </p>
+                    </>
                   )}
 
                 </section>
@@ -592,18 +554,6 @@ export default function ReviewForm({
             </fieldset>
 
           </form>
-
-          {googleReviewUrl && (
-            <div className="px-6 pb-5 text-center">
-              <a
-                href={googleReviewUrl}
-                onClick={trackGoogleClick}
-                className="text-sm text-indigo-400 underline hover:text-indigo-300"
-              >
-                Write a Google review directly
-              </a>
-            </div>
-          )}
 
           {/* Privacy Footer */}
           <div className="border-t border-slate-800 p-5">
