@@ -134,6 +134,48 @@ async function AdminContent() {
             <button className="rounded-xl border border-slate-700 px-4 py-2 text-sm">Log out</button>
           </form>
         </header>
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-xl font-semibold">Credit Management</h2>
+            <p className="mt-1 text-sm text-slate-400">Select a shop and add AI credits to its balance.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {rows.map((row) => (
+              <article key={row.slug} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="break-words font-semibold">{row.name}</h3>
+                    <p className="break-all text-xs text-slate-400">{row.owner}</p>
+                  </div>
+                  <span className={row.status === "Active" ? "text-sm text-emerald-400" : "text-sm text-slate-400"}>{row.status}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-xs text-slate-400">Credits remaining</p>
+                    <p className="text-2xl font-bold text-emerald-400">{row.remaining.toLocaleString("en-IN")}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400">Credits spent</p>
+                    <p className="text-2xl font-bold">{row.spent.toLocaleString("en-IN")}</p>
+                  </div>
+                </div>
+                <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-[100px] flex-1 text-xs text-slate-400">
+                    Credits to add
+                    <input name="credits" type="number" min={1} max={100000} step={1} required
+                      defaultValue={10} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
+                  </label>
+                  <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Add Credits</button>
+                </form>
+                {row.status === "Active" && (
+                  <a href={`/r/${row.slug}`} target="_blank" rel="noopener noreferrer"
+                    className="inline-block text-sm text-indigo-400 underline">Open customer review page</a>
+                )}
+              </article>
+            ))}
+          </div>
+          {rows.length === 0 && <p className="rounded-xl border border-slate-800 p-4 text-sm text-slate-400">No registered shops yet. Register a business using a separate shop-owner account before adding credits.</p>}
+        </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {cards.map(([label, value]) => (
             <article key={label} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
@@ -147,12 +189,12 @@ async function AdminContent() {
           {total("missingUsage") > 0 && ` ${total("missingUsage")} completed requests have incomplete token data.`}
         </p>
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Shop usage &amp; credit management</h2>
+          <h2 className="text-xl font-semibold">Shop usage</h2>
           <div className="overflow-x-auto rounded-xl border border-slate-800">
-            <table className="w-full min-w-[1400px] text-left text-sm">
+            <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="bg-slate-900 text-slate-400">
                 <tr>
-                  {["Shop / owner", "Status", "Google link", "Credits remaining", "Credits spent", "Add credits", "Completed calls", "30-day calls", "Input tokens", "Output tokens", "Drafts", "Failed / pending", "Last request"].map((label) => (
+                  {["Shop / owner", "Status", "Google link", "Credits remaining", "Credits spent", "Completed calls", "30-day calls", "Input tokens", "Output tokens", "Drafts", "Failed / pending", "Last request"].map((label) => (
                     <th key={label} scope="col" className="p-3 font-medium">{label}</th>
                   ))}
                 </tr>
@@ -165,14 +207,6 @@ async function AdminContent() {
                     <td className="p-3">{row.google}</td>
                     <td className="p-3 font-semibold">{row.remaining.toLocaleString("en-IN")}</td>
                     <td className="p-3">{row.spent.toLocaleString("en-IN")}</td>
-                    <td className="p-3">
-                      <form action={addCredits.bind(null, row.slug)} className="flex items-center gap-2">
-                        <input name="credits" type="number" min={1} max={100000} step={1} required
-                          aria-label={`Credits to add to ${row.name}`}
-                          placeholder="100" className="w-24 rounded-lg border border-slate-700 bg-slate-900 p-2" />
-                        <button className="rounded-lg bg-indigo-600 px-3 py-2 font-medium">Add</button>
-                      </form>
-                    </td>
                     <td className="p-3">{row.usage?.credits ?? 0}</td>
                     <td className="p-3">{row.usage?.credits30 ?? 0}</td>
                     <td className="p-3">{(row.usage?.input ?? 0).toLocaleString("en-IN")}</td>
@@ -182,7 +216,7 @@ async function AdminContent() {
                     <td className="p-3">{row.usage?.lastActivity?.toISOString().slice(0, 10) || "—"}</td>
                   </tr>
                 ))}
-                {rows.length === 0 && <tr><td colSpan={13} className="p-6 text-center text-slate-400">No registered shops yet.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={12} className="p-6 text-center text-slate-400">No registered shops yet.</td></tr>}
               </tbody>
             </table>
           </div>
