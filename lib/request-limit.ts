@@ -18,10 +18,10 @@ export async function allowRequest(key: string, limit: number, windowMs: number)
     $inc: { count: 1 },
     $setOnInsert: { expiresAt: new Date((bucket + 2) * windowMs) },
   };
-  const options = { new: true, upsert: true };
+  const options = { returnDocument: "after" as const, upsert: true };
   const record = await RequestLimit.findOneAndUpdate({ _id: id }, update, options).catch(async (error: unknown) => {
     if (typeof error !== "object" || error === null || !("code" in error) || error.code !== 11000) throw error;
-    return RequestLimit.findOneAndUpdate({ _id: id }, update, { new: true });
+    return RequestLimit.findOneAndUpdate({ _id: id }, update, { returnDocument: "after" });
   });
   return Boolean(record && record.count <= limit);
 }
