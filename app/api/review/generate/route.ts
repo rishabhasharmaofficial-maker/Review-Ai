@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import Business from "@/lib/db/models/Business";
 import User from "@/lib/db/models/User";
@@ -91,16 +92,28 @@ export async function POST(request: Request) {
 
     await connectDB();
 
-    if (businessSlug !== "demo") {
+    let businessId: string | undefined;
+
+    if (businessSlug === "demo") {
+      const session = await auth();
+      const id = session?.user?.id;
+      const admin = id && /^[a-f0-9]{24}$/i.test(id) && await User.exists({
+        _id: id, role: "admin", isActive: true,
+      });
+      if (!admin) {
+        return NextResponse.json({ error: "Live AI demo is available to administrators only." }, { status: 403 });
+      }
+    } else {
       const business = await Business.findOne({ slug: businessSlug, isActive: true })
         .select("ownerId").lean();
       const owner = business && await User.exists({
         _id: business.ownerId, role: "business", isActive: true,
       });
 
-      if (!owner) {
+      if (!business || !owner) {
         return NextResponse.json({ error: "Business unavailable." }, { status: 404 });
       }
+      businessId = business._id.toString();
     }
 
     // Initialize Groq AI
@@ -247,7 +260,28 @@ Rules:
     });
 
     const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
-    const usage = await AIUsage.create({ businessSlug, model, status: "pending" });
+    if (businessId) {
+      const reservation = await Business.updateOne(
+        { _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 } },
+        { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 } }
+      );
+      if (reservation.modifiedCount !== 1) {
+        return NextResponse.json(
+          { error: "This business has no AI credits available or is inactive." },
+          { status: 402 }
+        );
+      }
+    }
+
+    const usage = await AIUsage.create({ businessSlug, model, status: "pending" }).catch(async (error: unknown) => {
+      if (businessId) {
+        await Business.updateOne(
+          { _id: businessId },
+          { $inc: { aiCreditsRemaining: 1, aiCreditsUsed: -1 } }
+        );
+      }
+      throw error;
+    });
 
     const completion =
       await groq.chat.completions.create({

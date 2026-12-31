@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { auth, signOut } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
@@ -26,7 +27,7 @@ async function logout() {
   await signOut({ redirectTo: "/login" });
 }
 
-async function AdminContent() {
+async function requireAdmin() {
   const session = await auth();
   if (!session?.user?.id || !mongoose.isObjectIdOrHexString(session.user.id)) {
     redirect("/login");
@@ -37,10 +38,31 @@ async function AdminContent() {
     _id: session.user.id, role: "admin", isActive: true,
   });
   if (!admin) notFound();
+}
+
+async function addCredits(slug: string, formData: FormData) {
+  "use server";
+  await requireAdmin();
+
+  const amount = Number(formData.get("credits"));
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000) {
+    throw new Error("Enter between 1 and 100,000 whole credits.");
+  }
+
+  const result = await Business.updateOne(
+    { slug },
+    { $inc: { aiCreditsRemaining: amount } }
+  );
+  if (result.matchedCount !== 1) notFound();
+  revalidatePath("/admin");
+}
+
+async function AdminContent() {
+  await requireAdmin();
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const [businesses, owners, usage] = await Promise.all([
-    Business.find().select("name slug category city ownerId isActive googleReviewUrl").lean(),
+    Business.find().select("name slug category city ownerId isActive googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
     User.find({ role: "business" }).select("name email isActive").lean(),
     AIUsage.aggregate<Usage>([
       { $group: {
@@ -76,8 +98,10 @@ async function AdminContent() {
     ["Active shops", active],
     ["Inactive shops", businesses.length - active],
     ["Business accounts", owners.length],
-    ["AI credits used", total("credits")],
-    ["AI credits · last 30 days", total("credits30")],
+    ["Shop credits remaining", businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0)],
+    ["Shop credits spent", businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0)],
+    ["Completed AI calls", total("credits")],
+    ["Completed calls · last 30 days", total("credits30")],
     ["Drafts generated", total("drafts")],
     ["Reported AI tokens", total("input") + total("output")],
     ["Failed requests", total("failed")],
@@ -92,6 +116,8 @@ async function AdminContent() {
       owner: owner?.email || "Unavailable",
       status: business.isActive && owner?.isActive ? "Active" : "Inactive",
       google: business.googleReviewUrl ? "Configured" : "Not configured",
+      remaining: business.aiCreditsRemaining ?? 0,
+      spent: business.aiCreditsUsed ?? 0,
       usage: usageBySlug.get(business.slug),
     };
   }).sort((a, b) => (b.usage?.credits || 0) - (a.usage?.credits || 0));
@@ -117,16 +143,16 @@ async function AdminContent() {
           ))}
         </section>
         <p className="text-sm text-slate-400">
-          One credit = one completed AI request, including empty responses. Token counts are reported by the provider and are not a billing statement. Usage starts when tracking is enabled; older usage is unavailable.
+          Shops start with zero credits. One AI attempt uses one credit, reserved before calling the provider. Failed or interrupted provider calls are not automatically refunded. Spent credits count from the start of credit enforcement; completed calls include earlier tracked usage and admin demo calls. Token counts are not a billing statement.
           {total("missingUsage") > 0 && ` ${total("missingUsage")} completed requests have incomplete token data.`}
         </p>
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Shop usage</h2>
+          <h2 className="text-xl font-semibold">Shop usage &amp; credit management</h2>
           <div className="overflow-x-auto rounded-xl border border-slate-800">
-            <table className="w-full min-w-[1050px] text-left text-sm">
+            <table className="w-full min-w-[1400px] text-left text-sm">
               <thead className="bg-slate-900 text-slate-400">
                 <tr>
-                  {["Shop / owner", "Status", "Google link", "Credits", "30-day credits", "Input tokens", "Output tokens", "Drafts", "Failed / pending", "Last request"].map((label) => (
+                  {["Shop / owner", "Status", "Google link", "Credits remaining", "Credits spent", "Add credits", "Completed calls", "30-day calls", "Input tokens", "Output tokens", "Drafts", "Failed / pending", "Last request"].map((label) => (
                     <th key={label} scope="col" className="p-3 font-medium">{label}</th>
                   ))}
                 </tr>
@@ -137,6 +163,16 @@ async function AdminContent() {
                     <td className="p-3"><p className="font-semibold">{row.name}</p><p className="text-xs text-slate-400">{row.detail}</p><p className="text-xs text-slate-400">{row.owner}</p></td>
                     <td className={`p-3 ${row.status === "Active" ? "text-emerald-400" : "text-slate-400"}`}>{row.status}</td>
                     <td className="p-3">{row.google}</td>
+                    <td className="p-3 font-semibold">{row.remaining.toLocaleString("en-IN")}</td>
+                    <td className="p-3">{row.spent.toLocaleString("en-IN")}</td>
+                    <td className="p-3">
+                      <form action={addCredits.bind(null, row.slug)} className="flex items-center gap-2">
+                        <input name="credits" type="number" min={1} max={100000} step={1} required
+                          aria-label={`Credits to add to ${row.name}`}
+                          placeholder="100" className="w-24 rounded-lg border border-slate-700 bg-slate-900 p-2" />
+                        <button className="rounded-lg bg-indigo-600 px-3 py-2 font-medium">Add</button>
+                      </form>
+                    </td>
                     <td className="p-3">{row.usage?.credits ?? 0}</td>
                     <td className="p-3">{row.usage?.credits30 ?? 0}</td>
                     <td className="p-3">{(row.usage?.input ?? 0).toLocaleString("en-IN")}</td>
@@ -146,7 +182,7 @@ async function AdminContent() {
                     <td className="p-3">{row.usage?.lastActivity?.toISOString().slice(0, 10) || "—"}</td>
                   </tr>
                 ))}
-                {rows.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">No registered shops yet.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={13} className="p-6 text-center text-slate-400">No registered shops yet.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -155,7 +191,7 @@ async function AdminContent() {
           <h2 className="font-semibold">Demo and other unattributed usage</h2>
           {usage.filter((item) => !rows.some((row) => row.slug === item._id)).map((item) => (
             <p key={item._id} className="mt-2 text-sm text-slate-300">
-              {item._id === "demo" ? "Demo" : item._id}: {item.credits} credits · {item.input + item.output} reported tokens · {item.failed} failed · {item.pending} pending
+              {item._id === "demo" ? "Demo" : item._id}: {item.credits} completed calls · {item.input + item.output} reported tokens · {item.failed} failed · {item.pending} pending
             </p>
           ))}
           {!usage.some((item) => !rows.some((row) => row.slug === item._id)) && <p className="mt-2 text-sm text-slate-400">No usage yet.</p>}

@@ -46,6 +46,8 @@ export interface IBusiness {
   googleReviewUrl: string;
   logo: string;
   isActive: boolean;
+  aiCreditsRemaining: number;
+  aiCreditsUsed: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -158,6 +160,9 @@ const BusinessSchema = new Schema<IBusiness>(
       type: Boolean,
       default: true,
     },
+
+    aiCreditsRemaining: { type: Number, default: 0, min: 0 },
+    aiCreditsUsed: { type: Number, default: 0, min: 0 },
   },
 
   {
