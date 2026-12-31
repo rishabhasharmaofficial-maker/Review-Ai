@@ -36,7 +36,7 @@ Run `npm ci`, `npm run build`, and smoke-test the built app using `npm start`. O
 
 Production login is capped per account and globally, registration globally, and business creation per owner. Shop AI requests have a five-second cooldown plus a prepaid credit limit. The shared AI cap defaults to 1,000 admitted attempts per UTC day, including the admin demo (also limited to 20/hour). It is a request ceiling, not a currency budget. Requests refused before the provider call by the cap have their reserved shop credit restored. JSON APIs accept same-origin browser requests with application/json and at most 32 KiB of body data. Browser response headers restrict embedding, MIME sniffing and access to camera/microphone/location. These are basic limits, not comprehensive bot protection or a security audit. Use platform abuse protection and monitor provider spend before opening public access. Verify HTTPS, sessions, owner isolation, admin-only controls, zero-credit handling, QR scans from a separate device, and direct Google review links. QR codes printed from localhost will not work on customers' phones.
 
-Public launch still needs a security review, password recovery, email verification, privacy/terms, and billing integration if subscriptions are offered.
+Public launch still needs a security review, configured and tested email recovery, email verification, privacy/terms, and billing integration if subscriptions are offered.
 
 ## Security launch checklist
 
@@ -45,4 +45,10 @@ Public launch still needs a security review, password recovery, email verificati
 - Use HTTPS on the public domain and set AUTH_URL to that origin. Keep public registration closed until ready to onboard customers. Use a separate strong admin password.
 - Run npm audit --omit=dev and npm run build using the actual installed dependencies. Review advisories and upgrade affected packages deliberately; do not blindly force upgrades.
 - Enable hosting firewall/rate limiting for authentication and AI endpoints. Monitor 429s, error logs and actual provider billing. The request cap is not proof of a spending cap in rupees; configure a provider-side budget or quota where available.
-- Before public launch, add application admin MFA, email verification and password recovery; review session revocation, privacy disclosures and stronger CSP with browser testing.
+- Before public launch, add application admin MFA and email verification; test password recovery and session revocation, privacy disclosures and stronger CSP with browser testing.
+
+## Password recovery
+
+Set AUTH_URL to the exact public HTTPS origin (http://localhost:3000 is supported for local tests), RESEND_API_KEY to a send-only API key, and REVIEWAI_EMAIL_FROM to a sender on your verified Resend domain. Keep these server-only and never commit them. Disable click tracking for recovery links. Recovery uses the Resend HTTPS API with no extra npm dependency. Test sending to a real registered business email before deployment; provider acceptance does not guarantee inbox delivery. Public recovery applies only to active business accounts. Recover the private admin account through a verified manual administrative process. No registration email verification is added. Forgotten email addresses require the owner to identify their address or contact you for manual ownership verification; do not disclose account identifiers to an unverified requester.
+
+Reset links expire in 30 minutes, replace older links, and are consumed atomically. Only token hashes are stored; password reset increments a session version to invalidate earlier JWT sessions on subsequent authentication checks. Requests and reset attempts are rate limited; account-specific email work runs after the generic response. Test expired/reused links, old passwords, existing browser sessions, and email delivery. No TTL index is used on user records.

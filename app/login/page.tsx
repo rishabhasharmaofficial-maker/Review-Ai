@@ -261,6 +261,10 @@ window.location.assign("/dashboard");
 
                 </div>
 
+                <Link href="/forgot-password" className="block text-right text-sm font-medium text-indigo-400 hover:text-indigo-300">
+                  Forgot password or email?
+                </Link>
+
                 {/* Error Message */}
                 {error && (
 

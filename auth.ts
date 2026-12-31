@@ -42,6 +42,16 @@ pages: {
 },
 
 callbacks: {
+  async jwt({ token, user }) {
+    if (user) {
+      token.sessionVersion = (user as { sessionVersion?: number }).sessionVersion ?? 0;
+    }
+    if (!token.sub || !/^[a-f0-9]{24}$/i.test(token.sub)) return null;
+    await connectDB();
+    const current = await User.findById(token.sub).select("sessionVersion isActive").lean();
+    if (!current?.isActive || (current.sessionVersion ?? 0) !== (token.sessionVersion ?? 0)) return null;
+    return token;
+  },
   async session({ session, token }) {
     if (session.user && token.sub) {
       session.user.id = token.sub;
@@ -116,6 +126,7 @@ callbacks: {
           name: user.name,
           email: user.email,
           image: user.image || null,
+          sessionVersion: user.sessionVersion ?? 0,
         };
       },
     }),
