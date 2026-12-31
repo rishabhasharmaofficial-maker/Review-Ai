@@ -98,7 +98,7 @@ export async function POST(request: Request) {
       return respond({ error: "Too many requests. Try again later." }, 429);
     }
     const tokenHash = hash(data.token);
-    const filter = { passwordResetHash: tokenHash, passwordResetExpiresAt: { $gt: new Date() }, role: "business", isActive: true };
+    const filter = { passwordResetHash: tokenHash, passwordResetExpiresAt: { $gt: new Date() }, role: "business" as const, isActive: true };
     const account = await User.exists(filter);
     if (!account) return respond({ error: invalidLink }, 400);
     const passwordHash = await bcrypt.hash(data.password, 12);
