@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 
@@ -18,21 +18,7 @@ import {
 } from "lucide-react";
 
 
-const experienceTags = [
-  "Good Service",
-  "Friendly Staff",
-  "Clean Place",
-  "Good Quality",
-  "Affordable Price",
-  "Quick Service",
-  "Helpful Staff",
-  "Well Organized",
-  "Good Value for Money",
-  "Long Waiting Time",
-  "Service Could Improve",
-  "Price Could Be Better",
-  "Needs Improvement",
-];
+import { experienceTags } from "@/lib/experience-tags";
 
 const languages = [
   "English",
@@ -85,6 +71,48 @@ export default function ReviewForm({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+  const [savingFeedback, setSavingFeedback] = useState(false);
+  const feedbackId = useRef<string | null>(null);
+
+  async function submitFeedback() {
+    if (businessSlug === "demo" || !rating || feedbackSaved || savingFeedback) return;
+    setError("");
+    setSavingFeedback(true);
+    try {
+      feedbackId.current ??= crypto.randomUUID();
+      const response = await fetch("/api/review/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessSlug, eventId: feedbackId.current, kind: "feedback",
+          rating, tags: selectedTags, comment: feedbackText,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.success) throw new Error(data?.error || "Unable to save feedback.");
+      setFeedbackSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save feedback.");
+    } finally {
+      setSavingFeedback(false);
+    }
+  }
+
+  function trackGoogleClick() {
+    if (businessSlug === "demo") return;
+    try {
+      void fetch("/api/review/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessSlug, eventId: crypto.randomUUID(), kind: "google_click" }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Analytics must never prevent access to Google.
+    }
+  }
 
   function resetDraft() {
     setReview("");
@@ -109,7 +137,7 @@ export default function ReviewForm({
   ) {
     event.preventDefault();
 
-    if (loading) return;
+    if (loading || savingFeedback) return;
 
     resetDraft();
 
@@ -179,6 +207,7 @@ export default function ReviewForm({
       await navigator.clipboard.writeText(review);
 
       if (googleReviewUrl) {
+        trackGoogleClick();
         window.location.assign(googleReviewUrl);
         return;
       }
@@ -241,7 +270,7 @@ export default function ReviewForm({
           <form onSubmit={generateReview}>
 
             <fieldset
-              disabled={loading}
+              disabled={loading || savingFeedback}
               className="min-w-0 space-y-7 p-6 sm:p-8"
             >
 
@@ -331,6 +360,26 @@ export default function ReviewForm({
                 </p>
 
               </section>
+
+              {businessSlug !== "demo" && (
+                <section className="space-y-3 rounded-xl border border-slate-700 p-4">
+                  <h2 className="font-semibold">Send feedback to the shop</h2>
+                  <p className="text-xs text-slate-400">Optional. Your selected rating, experience options and comment will be visible to this shop owner. This is not a Google review. Do not include personal or sensitive information.</p>
+                  {feedbackSaved ? (
+                    <p role="status" className="text-sm text-emerald-400">Feedback submitted. Thank you!</p>
+                  ) : (
+                    <>
+                      <textarea aria-label="Optional feedback for the shop" placeholder="Optional comment" maxLength={1000} rows={3}
+                        value={feedbackText} onChange={e => setFeedbackText(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm" />
+                      <button type="button" onClick={submitFeedback} disabled={!rating || savingFeedback}
+                        className="w-full rounded-xl border border-indigo-500/50 px-4 py-3 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50">
+                        {savingFeedback ? "Submitting feedback..." : "Submit Feedback to Shop"}
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
 
               {/* Language Selection */}
               <section>
@@ -548,6 +597,7 @@ export default function ReviewForm({
             <div className="px-6 pb-5 text-center">
               <a
                 href={googleReviewUrl}
+                onClick={trackGoogleClick}
                 className="text-sm text-indigo-400 underline hover:text-indigo-300"
               >
                 Write a Google review directly

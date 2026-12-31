@@ -9,6 +9,7 @@ import Business from "@/lib/db/models/Business";
 import User from "@/lib/db/models/User";
 
 import ReviewForm from "../ReviewForm";
+import { googleReviewLink } from "@/lib/google-review-link";
 
 interface ReviewPageProps {
   params: Promise<{
@@ -66,18 +67,7 @@ async function BusinessReviewContent({
     .filter(Boolean)
     .join(", ");
 
-  const reviewUrl = URL.canParse(business.googleReviewUrl || "")
-    ? new URL(business.googleReviewUrl)
-    : null;
-  const googleReviewUrl =
-    reviewUrl &&
-    reviewUrl.protocol === "https:" &&
-    !reviewUrl.username && !reviewUrl.password && !reviewUrl.port &&
-    ((reviewUrl.hostname === "g.page" && reviewUrl.pathname.endsWith("/review")) ||
-      (reviewUrl.hostname === "search.google.com" &&
-        reviewUrl.pathname === "/local/writereview" &&
-        reviewUrl.searchParams.get("placeid")))
-      ? reviewUrl.href : undefined;
+  const googleReviewUrl = googleReviewLink(business.googleReviewUrl);
 
   return (
     <ReviewForm

@@ -1,0 +1,15 @@
+export const experienceTags = [
+  "Good Service",
+  "Friendly Staff",
+  "Clean Place",
+  "Good Quality",
+  "Affordable Price",
+  "Quick Service",
+  "Helpful Staff",
+  "Well Organized",
+  "Good Value for Money",
+  "Long Waiting Time",
+  "Service Could Improve",
+  "Price Could Be Better",
+  "Needs Improvement",
+] as const;

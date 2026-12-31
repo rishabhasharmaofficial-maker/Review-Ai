@@ -442,27 +442,13 @@ async function MyBusinessesContent() {
     </>
   )}
 
-  {[{ label: "Analytics", icon: BarChart3 }].map((item) => (
-
-    <button
-      key={item.label}
-      type="button"
-      disabled
-      className="flex cursor-not-allowed flex-col items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-slate-500"
-    >
-      <item.icon size={21} />
-
-      <span className="text-xs font-medium">
-        {item.label}
-      </span>
-
-      <span className="text-[10px]">
-        Coming Soon
-      </span>
-
-    </button>
-
-  ))}
+  {!business.pendingApproval && !business.approvalRejected && (
+    <Link href={`/dashboard/business/${business._id.toString()}/analytics`}
+      className="flex flex-col items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-600/10 p-4 text-indigo-400 transition hover:bg-indigo-600/20">
+      <BarChart3 size={21} />
+      <span className="text-xs font-medium">Reviews &amp; Analytics</span>
+    </Link>
+  )}
 
 </div>
 
