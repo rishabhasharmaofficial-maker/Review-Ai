@@ -29,8 +29,8 @@ const experienceTags = [
   "Well Organized",
   "Good Value for Money",
   "Long Waiting Time",
-  "Service is fast",
-  "Price is very good",
+  "Service Could Improve",
+  "Price Could Be Better",
   "Needs Improvement",
 ];
 
@@ -59,10 +59,12 @@ const ratingLabels = [
 interface ReviewFormProps {
   businessName: string;
   location?: string;
+  googleReviewUrl?: string;
 }
 export default function ReviewForm({
   businessName,
   location,
+  googleReviewUrl,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
 
@@ -168,8 +170,15 @@ export default function ReviewForm({
   async function copyReview() {
     if (!approved || !review.trim()) return;
 
+    setError("");
+
     try {
       await navigator.clipboard.writeText(review);
+
+      if (googleReviewUrl) {
+        window.location.assign(googleReviewUrl);
+        return;
+      }
 
       setCopied(true);
 
@@ -493,11 +502,17 @@ export default function ReviewForm({
                     ) : (
                       <>
                         <Copy size={20} />
-                        Copy Review
+                        {googleReviewUrl ? "Copy & Open Google Reviews" : "Copy Review"}
                       </>
                     )}
 
                   </button>
+
+                  {googleReviewUrl && (
+                    <p className="text-center text-xs text-slate-400">
+                      Paste your draft on Google and submit it yourself.
+                    </p>
+                  )}
 
                 </section>
 
@@ -525,6 +540,17 @@ export default function ReviewForm({
             </fieldset>
 
           </form>
+
+          {googleReviewUrl && (
+            <div className="px-6 pb-5 text-center">
+              <a
+                href={googleReviewUrl}
+                className="text-sm text-indigo-400 underline hover:text-indigo-300"
+              >
+                Write a Google review directly
+              </a>
+            </div>
+          )}
 
           {/* Privacy Footer */}
           <div className="border-t border-slate-800 p-5">
