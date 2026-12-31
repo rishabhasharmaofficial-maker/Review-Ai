@@ -39,7 +39,7 @@ async function BusinessReviewContent({
     slug,
     isActive: true,
   })
-    .select("name city state country ownerId")
+    .select("name city state country ownerId googleReviewUrl")
     .lean();
 
   if (!business) {
@@ -64,11 +64,25 @@ async function BusinessReviewContent({
     .filter(Boolean)
     .join(", ");
 
+  const reviewUrl = URL.canParse(business.googleReviewUrl || "")
+    ? new URL(business.googleReviewUrl)
+    : null;
+  const googleReviewUrl =
+    reviewUrl &&
+    reviewUrl.protocol === "https:" &&
+    !reviewUrl.username && !reviewUrl.password && !reviewUrl.port &&
+    ((reviewUrl.hostname === "g.page" && reviewUrl.pathname.endsWith("/review")) ||
+      (reviewUrl.hostname === "search.google.com" &&
+        reviewUrl.pathname === "/local/writereview" &&
+        reviewUrl.searchParams.get("placeid")))
+      ? reviewUrl.href : undefined;
+
   return (
     <ReviewForm
       key={slug}
       businessName={business.name}
       location={location}
+      googleReviewUrl={googleReviewUrl}
     />
   );
 }
