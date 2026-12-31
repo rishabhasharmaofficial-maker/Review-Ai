@@ -213,7 +213,7 @@ export async function GET() {
       ownerId,
     })
       .select(
-        "name slug category description address city state country phone website googleReviewUrl logo isActive pendingApproval createdAt updatedAt"
+        "name slug category description address city state country phone website googleReviewUrl logo isActive pendingApproval approvalRejected createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();

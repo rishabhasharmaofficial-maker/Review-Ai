@@ -47,6 +47,8 @@ export interface IBusiness {
   logo: string;
   isActive: boolean;
   pendingApproval?: boolean;
+  approvalRejected?: boolean;
+  recordedRevenuePaise?: number;
   aiCreditsRemaining: number;
   aiCreditsUsed: number;
   lastAIRequestAt?: Date;
@@ -163,6 +165,8 @@ const BusinessSchema = new Schema<IBusiness>(
       default: false,
     },
     pendingApproval: { type: Boolean, default: false },
+    approvalRejected: { type: Boolean, default: false },
+    recordedRevenuePaise: { type: Number, default: 0, min: 0 },
 
     aiCreditsRemaining: { type: Number, default: 0, min: 0 },
     aiCreditsUsed: { type: Number, default: 0, min: 0 },

@@ -300,7 +300,7 @@ async function MyBusinessesContent() {
                       }`}
                     >
 
-                      {business.pendingApproval ? "Pending approval" : business.isActive ? "Active" : "Suspended"}
+                      {business.pendingApproval ? "Pending approval" : business.approvalRejected ? "Rejected" : business.isActive ? "Active" : "Suspended"}
 
                     </span>
 
@@ -409,6 +409,7 @@ async function MyBusinessesContent() {
                   </div>
 
                   {business.pendingApproval && <p className="my-4 rounded-xl border border-amber-500/20 p-3 text-sm text-amber-400">Awaiting payment verification and admin approval. QR codes and AI reviews are locked.</p>}
+                  {business.approvalRejected && <p className="my-4 rounded-xl border border-red-500/20 p-3 text-sm text-red-400">Request rejected. Contact ReviewAI or submit a new business request.</p>}
 
                   {/* Business Controls */}
 

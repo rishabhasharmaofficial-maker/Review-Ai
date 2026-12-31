@@ -52,20 +52,37 @@ async function addCredits(slug: string, formData: FormData) {
     throw new Error("Enter between 1 and 100,000 whole credits.");
   }
 
+  const payment = String(formData.get("paymentInr") ?? "").trim();
+  if (payment && !/^\d{1,7}(?:\.\d{1,2})?$/.test(payment)) {
+    throw new Error("Enter a valid INR amount with up to two decimal places.");
+  }
+  const paymentPaise = payment ? Math.round(Number(payment) * 100) : 0;
+
   const result = await Business.updateOne(
-    { slug, pendingApproval: { $ne: true } },
-    { $inc: { aiCreditsRemaining: amount } }
+    { slug, pendingApproval: { $ne: true }, approvalRejected: { $ne: true } },
+    { $inc: { aiCreditsRemaining: amount, recordedRevenuePaise: paymentPaise } }
   );
   if (result.matchedCount !== 1) notFound();
   revalidatePath("/admin");
 }
 
-async function setShopActive(slug: string, active: boolean) {
+async function setShopActive(slug: string, active: boolean, pending: boolean) {
   "use server";
   await requireAdmin();
   const result = await Business.updateOne(
-    active ? { slug } : { slug, pendingApproval: { $ne: true } },
+    { slug, isActive: !active, pendingApproval: pending ? true : { $ne: true }, approvalRejected: { $ne: true } },
     { $set: { isActive: active, pendingApproval: false } }
+  );
+  if (result.matchedCount !== 1) notFound();
+  revalidatePath("/admin");
+}
+
+async function rejectShop(slug: string) {
+  "use server";
+  await requireAdmin();
+  const result = await Business.updateOne(
+    { slug, isActive: false, pendingApproval: true },
+    { $set: { isActive: false, pendingApproval: false, approvalRejected: true } }
   );
   if (result.matchedCount !== 1) notFound();
   revalidatePath("/admin");
@@ -88,7 +105,7 @@ async function AdminContent() {
     { $isNumber: "$outputTokens" },
   ] };
   const [businesses, owners, usage] = await Promise.all([
-    Business.find().select("name slug category city ownerId isActive pendingApproval googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
+    Business.find().select("name slug category city ownerId isActive pendingApproval approvalRejected recordedRevenuePaise googleReviewUrl aiCreditsRemaining aiCreditsUsed").lean(),
     User.find({ role: "business" }).select("name email isActive").lean(),
     AIUsage.aggregate<Usage>([
       { $group: {
@@ -132,11 +149,15 @@ async function AdminContent() {
     usage.reduce((sum, item) => sum + item.costOutput, 0),
   );
   const pendingShops = businesses.filter((business) => business.pendingApproval === true).length;
+  const rejectedShops = businesses.filter((business) => business.approvalRejected === true).length;
+  const formatRevenue = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
+  const totalRevenue = businesses.reduce((sum, business) => sum + (business.recordedRevenuePaise ?? 0), 0);
   const cards = [
     ["Registered shops", businesses.length],
     ["Active shops", active],
     ["Pending approval", pendingShops],
-    ["Inactive shops", businesses.length - active - pendingShops],
+    ["Inactive shops", businesses.length - active - pendingShops - rejectedShops],
+    ["Rejected requests", rejectedShops],
     ["Business accounts", owners.length],
     ["Shop credits remaining", businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0)],
     ["Shop credits spent", businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0)],
@@ -154,7 +175,9 @@ async function AdminContent() {
       name: business.name,
       detail: [business.category, business.city].filter(Boolean).join(" · "),
       owner: owner?.email || "Unavailable",
-      status: business.pendingApproval ? "Pending approval" : !business.isActive ? "Suspended" : owner?.isActive ? "Active" : "Owner unavailable",
+      status: business.pendingApproval ? "Pending approval" : business.approvalRejected ? "Rejected" : !business.isActive ? "Suspended" : owner?.isActive ? "Active" : "Owner unavailable",
+      rejected: business.approvalRejected === true,
+      revenuePaise: business.recordedRevenuePaise ?? 0,
       pendingApproval: business.pendingApproval === true,
       google: business.googleReviewUrl ? "Configured" : "Not configured",
       isActive: business.isActive,
@@ -186,6 +209,11 @@ async function AdminContent() {
               : "Configure GROQ_INPUT_INR_PER_MILLION and GROQ_OUTPUT_INR_PER_MILLION to enable estimates."}
           </p>
         </section>
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <p className="text-sm text-slate-400">Manually recorded credit payments</p>
+          <p className="mt-2 text-3xl font-bold text-emerald-400">{formatRevenue(totalRevenue)}</p>
+          <p className="mt-2 text-xs text-slate-400">Amounts entered by an admin during credit top-ups. Not a payment gateway, bank balance or complete accounting ledger.</p>
+        </section>
         <section className="space-y-4">
           <div>
             <h2 className="text-xl font-semibold">Shop Approvals &amp; Credit Management</h2>
@@ -212,20 +240,32 @@ async function AdminContent() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-400">Estimated AI expense: <span className="font-semibold text-white">{formatCost(row.usage?.costInput ?? 0, row.usage?.costOutput ?? 0)}</span>{pricingReady && <span className="ml-2 text-xs">({row.usage?.pricedCalls ?? 0} of {row.usage?.credits ?? 0} completed calls)</span>}</p>
-                {!row.pendingApproval && <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
+                <p className="text-sm text-slate-400">Recorded payments: <span className="font-semibold text-emerald-400">{formatRevenue(row.revenuePaise)}</span></p>
+                {!row.pendingApproval && !row.rejected && <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
                   <label className="min-w-[100px] flex-1 text-xs text-slate-400">
                     Credits to add
                     <input name="credits" type="number" min={1} max={100000} step={1} required
                       defaultValue={10} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
                   </label>
+                  <label className="min-w-[120px] flex-1 text-xs text-slate-400">
+                    Payment received (₹, optional)
+                    <input name="paymentInr" type="number" min={0} max={9999999.99} step="0.01"
+                      placeholder="0.00" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
+                  </label>
                   <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Add Credits</button>
                 </form>}
                 {row.pendingApproval && <p className="text-sm text-amber-400">Payment verification required. Review page and QR code are locked.</p>}
-                <form action={setShopActive.bind(null, row.slug, row.pendingApproval || !row.isActive)}>
+                {!row.rejected && <form action={setShopActive.bind(null, row.slug, row.pendingApproval || !row.isActive, row.pendingApproval)}>
                   <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive && !row.pendingApproval ? "border-red-500/40 text-red-400" : "border-emerald-500/40 text-emerald-400"}`}>
                     {row.pendingApproval ? "Approve shop" : row.isActive ? "Suspend shop" : "Reactivate shop"}
                   </button>
-                </form>
+                </form>}
+                {row.pendingApproval && (
+                  <form action={rejectShop.bind(null, row.slug)}>
+                    <button type="submit" className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-400">Reject request</button>
+                  </form>
+                )}
+                {row.rejected && <p className="text-sm text-slate-400">Rejected. The owner can submit a new request.</p>}
                 {!row.ownerActive && <p className="text-xs text-amber-400">Shop owner account is unavailable or inactive.</p>}
                 {row.status === "Active" && (
                   <a href={`/r/${row.slug}`} target="_blank" rel="noopener noreferrer"
