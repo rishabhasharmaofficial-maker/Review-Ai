@@ -261,14 +261,21 @@ Rules:
 
     const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
     if (businessId) {
+      const now = new Date();
       const reservation = await Business.updateOne(
-        { _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 } },
-        { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 } }
+        {
+          _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 },
+          $or: [{ lastAIRequestAt: null }, { lastAIRequestAt: { $lte: new Date(now.getTime() - 5000) } }],
+        },
+        { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 }, $set: { lastAIRequestAt: now } }
       );
       if (reservation.modifiedCount !== 1) {
+        const hasCredits = await Business.exists({
+          _id: businessId, isActive: true, aiCreditsRemaining: { $gte: 1 },
+        });
         return NextResponse.json(
-          { error: "This business has no AI credits available or is inactive." },
-          { status: 402 }
+          { error: hasCredits ? "Please wait a few seconds before generating another review." : "This business has no AI credits available or is inactive." },
+          { status: hasCredits ? 429 : 402 }
         );
       }
     }

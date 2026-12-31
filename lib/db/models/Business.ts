@@ -48,6 +48,7 @@ export interface IBusiness {
   isActive: boolean;
   aiCreditsRemaining: number;
   aiCreditsUsed: number;
+  lastAIRequestAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -163,6 +164,7 @@ const BusinessSchema = new Schema<IBusiness>(
 
     aiCreditsRemaining: { type: Number, default: 0, min: 0 },
     aiCreditsUsed: { type: Number, default: 0, min: 0 },
+    lastAIRequestAt: { type: Date },
   },
 
   {

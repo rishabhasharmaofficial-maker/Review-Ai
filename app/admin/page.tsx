@@ -57,6 +57,14 @@ async function addCredits(slug: string, formData: FormData) {
   revalidatePath("/admin");
 }
 
+async function setShopActive(slug: string, active: boolean) {
+  "use server";
+  await requireAdmin();
+  const result = await Business.updateOne({ slug }, { $set: { isActive: active } });
+  if (result.matchedCount !== 1) notFound();
+  revalidatePath("/admin");
+}
+
 async function AdminContent() {
   await requireAdmin();
 
@@ -116,6 +124,8 @@ async function AdminContent() {
       owner: owner?.email || "Unavailable",
       status: business.isActive && owner?.isActive ? "Active" : "Inactive",
       google: business.googleReviewUrl ? "Configured" : "Not configured",
+      isActive: business.isActive,
+      ownerActive: Boolean(owner?.isActive),
       remaining: business.aiCreditsRemaining ?? 0,
       spent: business.aiCreditsUsed ?? 0,
       usage: usageBySlug.get(business.slug),
@@ -167,6 +177,12 @@ async function AdminContent() {
                   </label>
                   <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Add Credits</button>
                 </form>
+                <form action={setShopActive.bind(null, row.slug, !row.isActive)}>
+                  <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive ? "border-red-500/40 text-red-400" : "border-emerald-500/40 text-emerald-400"}`}>
+                    {row.isActive ? "Suspend shop" : "Reactivate shop"}
+                  </button>
+                </form>
+                {!row.ownerActive && <p className="text-xs text-amber-400">Shop owner account is unavailable or inactive.</p>}
                 {row.status === "Active" && (
                   <a href={`/r/${row.slug}`} target="_blank" rel="noopener noreferrer"
                     className="inline-block text-sm text-indigo-400 underline">Open customer review page</a>

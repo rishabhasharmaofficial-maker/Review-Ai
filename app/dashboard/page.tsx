@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 import { auth, signOut } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import Business from "@/lib/db/models/Business";
+import AIUsage from "@/lib/db/models/AIUsage";
 
 import {
   Star,
@@ -18,74 +20,12 @@ import {
   LogOut,
   Users,
   Sparkles,
-  Copy,
   ArrowUpRight,
   ShieldCheck,
   Loader2,
   UserCircle,
   Smartphone,
 } from "lucide-react";
-
-// Dashboard navigation items
-const navigation = [
-  {
-    name: "Overview",
-    icon: LayoutDashboard,
-    active: true,
-  },
-  {
-    name: "My Business",
-    icon: Store,
-    active: false,
-  },
-  {
-    name: "QR Codes",
-    icon: QrCode,
-    active: false,
-  },
-  {
-    name: "Analytics",
-    icon: BarChart3,
-    active: false,
-  },
-  {
-    name: "Settings",
-    icon: Settings,
-    active: false,
-  },
-];
-
-// Dashboard metric cards
-const statistics = [
-  {
-    title: "Total Scans",
-    value: "—",
-    icon: Users,
-    color: "text-indigo-400",
-    background: "bg-indigo-500/10",
-  },
-  {
-    title: "AI Reviews Generated",
-    value: "—",
-    icon: Sparkles,
-    color: "text-purple-400",
-    background: "bg-purple-500/10",
-  },
-  {
-    title: "Reviews Copied",
-    value: "—",
-    icon: Copy,
-    color: "text-emerald-400",
-    background: "bg-emerald-500/10",
-  },
-  {
-    title: "Active QR Codes",
-    value: "—",
-    icon: QrCode,
-    color: "text-blue-400",
-    background: "bg-blue-500/10",
-  },
-];
 
 // Secure server-side logout
 async function logout() {
@@ -163,6 +103,19 @@ async function DashboardContent() {
     );
   }
 
+  const businesses = await Business.find({ ownerId: session.user.id })
+    .select("slug isActive aiCreditsRemaining aiCreditsUsed").lean();
+  const drafts = await AIUsage.countDocuments({
+    businessSlug: { $in: businesses.map((business) => business.slug) },
+    status: "completed", draftGenerated: true,
+  });
+  const statistics = [
+    { title: "Active Businesses", value: businesses.filter((business) => business.isActive).length, icon: Users, color: "text-indigo-400", background: "bg-indigo-500/10" },
+    { title: "AI Reviews Generated", value: drafts, icon: Sparkles, color: "text-purple-400", background: "bg-purple-500/10" },
+    { title: "AI Credits Remaining", value: businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0), icon: QrCode, color: "text-emerald-400", background: "bg-emerald-500/10" },
+    { title: "AI Credits Spent", value: businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0), icon: BarChart3, color: "text-blue-400", background: "bg-blue-500/10" },
+  ];
+
   return (
 
     <main className="min-h-screen bg-[#0b0f1a] text-white">
@@ -215,11 +168,10 @@ async function DashboardContent() {
     My Business
   </Link>
 
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
+  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 hover:bg-slate-800">
     <QrCode size={20} />
     QR Codes
-    <span className="ml-auto text-xs">Soon</span>
-  </div>
+  </Link>
 
   <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
     <BarChart3 size={20} />
@@ -348,11 +300,11 @@ async function DashboardContent() {
               </p>
 
               <Link
-                href="/r/demo"
+                href="/dashboard/business"
                 className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold hover:bg-indigo-500"
               >
 
-                Try Review Demo
+                Open My Businesses
                 <ArrowUpRight size={17} />
 
               </Link>
@@ -396,7 +348,7 @@ async function DashboardContent() {
                       </p>
 
                       <p className="mt-3 text-xs text-slate-500">
-                        Not connected yet
+                        Recorded in ReviewAI
                       </p>
 
                     </div>
@@ -451,7 +403,7 @@ async function DashboardContent() {
                 />
 
                 <h2 className="text-xl font-bold">
-                  QR Codes & NFC
+                  QR Codes
                 </h2>
 
                 <p className="mt-3 text-sm leading-relaxed text-slate-400">
@@ -463,7 +415,7 @@ async function DashboardContent() {
 
                 <div className="mt-5 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-500">
 
-                  Business setup required.
+                  <Link href="/dashboard/business" className="text-indigo-400 underline">Manage QR codes</Link>
 
                 </div>
 
