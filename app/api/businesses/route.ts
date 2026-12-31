@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
 import Business, {
   BUSINESS_CATEGORIES,
 } from "@/lib/db/models/Business";
@@ -265,8 +266,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json()
-      .catch(() => null);
+    const body = await readJson(request);
 
     const validation =
       businessSchema.safeParse(body);

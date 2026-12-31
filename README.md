@@ -18,6 +18,8 @@ MONGODB_URI=
 AUTH_SECRET=
 GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-20b
+# Maximum admitted AI attempts per UTC day, across shops and demo (0 pauses all AI):
+REVIEWAI_AI_DAILY_LIMIT=1000
 # Optional expense estimates, INR per million tokens for one model:
 GROQ_PRICED_MODEL=openai/gpt-oss-20b
 GROQ_INPUT_INR_PER_MILLION=
@@ -32,6 +34,15 @@ Register a separate private admin account in local development, then set its exi
 
 Run `npm ci`, `npm run build`, and smoke-test the built app using `npm start`. On the hosting platform configure the same server-only environment variables and a reachable MongoDB deployment. Set the public HTTPS app URL in Auth.js as AUTH_URL where necessary. Production sign-in and business writes are opt-in: REVIEWAI_ENABLE_PRODUCTION_ACCESS=true. Public registration stays closed unless REVIEWAI_OPEN_REGISTRATION=true. Leave it closed for the initial pilot. Provision pilot accounts locally using the intended database or an authorized administrative process. Never change NODE_ENV to development to bypass guards.
 
-Production login is capped per account and globally, registration globally, and business creation per owner. Shop AI requests have a five-second cooldown plus a prepaid credit limit. These are basic limits, not comprehensive bot protection or a security audit. Use platform abuse protection and monitor provider spend before opening public access. Verify HTTPS, sessions, owner isolation, admin-only controls, zero-credit handling, QR scans from a separate device, and direct Google review links. QR codes printed from localhost will not work on customers' phones.
+Production login is capped per account and globally, registration globally, and business creation per owner. Shop AI requests have a five-second cooldown plus a prepaid credit limit. The shared AI cap defaults to 1,000 admitted attempts per UTC day, including the admin demo (also limited to 20/hour). It is a request ceiling, not a currency budget. Requests refused before the provider call by the cap have their reserved shop credit restored. JSON APIs accept same-origin browser requests with application/json and at most 32 KiB of body data. Browser response headers restrict embedding, MIME sniffing and access to camera/microphone/location. These are basic limits, not comprehensive bot protection or a security audit. Use platform abuse protection and monitor provider spend before opening public access. Verify HTTPS, sessions, owner isolation, admin-only controls, zero-credit handling, QR scans from a separate device, and direct Google review links. QR codes printed from localhost will not work on customers' phones.
 
 Public launch still needs a security review, password recovery, email verification, privacy/terms, and billing integration if subscriptions are offered.
+
+## Security launch checklist
+
+- Rotate any previously shared Groq API key, MongoDB database password and AUTH_SECRET. Never paste secrets into chat or GitHub. Verify that old credentials are revoked and deployment values updated.
+- Use an application-specific Atlas user scoped to read/write the reviewai database, not an Atlas admin; restrict database network access to the hosting environment as supported. Enable backups and MFA for hosting, GitHub and Atlas accounts.
+- Use HTTPS on the public domain and set AUTH_URL to that origin. Keep public registration closed until ready to onboard customers. Use a separate strong admin password.
+- Run npm audit --omit=dev and npm run build using the actual installed dependencies. Review advisories and upgrade affected packages deliberately; do not blindly force upgrades.
+- Enable hosting firewall/rate limiting for authentication and AI endpoints. Monitor 429s, error logs and actual provider billing. The request cap is not proof of a spending cap in rupees; configure a provider-side budget or quota where available.
+- Before public launch, add application admin MFA, email verification and password recovery; review session revocation, privacy disclosures and stronger CSP with browser testing.

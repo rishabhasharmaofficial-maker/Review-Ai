@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
 import { connectDB } from "@/lib/db/mongoose";
 import Business from "@/lib/db/models/Business";
 import User from "@/lib/db/models/User";
@@ -54,12 +56,12 @@ export async function POST(request: Request) {
   try {
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json(
-        { error: "Groq API key is missing." },
+        { error: "AI service is temporarily unavailable." },
         { status: 500 }
       );
     }
 
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request);
 
     const validation = reviewSchema.safeParse(body);
 
@@ -104,7 +106,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Live AI demo is available to administrators only." }, { status: 403 });
       }
     } else {
-      const business = await Business.findOne({ slug: businessSlug, isActive: true, pendingApproval: { $ne: true } })
+      const business = await Business.findOne({ slug: businessSlug, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true } })
         .select("ownerId").lean();
       const owner = business && await User.exists({
         _id: business.ownerId, role: "business", isActive: true,
@@ -260,18 +262,23 @@ Rules:
     });
 
     const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    const dailyLimit = Number(process.env.REVIEWAI_AI_DAILY_LIMIT ?? "1000");
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 0 || dailyLimit > 1000000) {
+      return NextResponse.json({ error: "AI service is temporarily unavailable." }, { status: 503 });
+    }
+    if (dailyLimit === 0) return NextResponse.json({ error: "AI generation is temporarily paused." }, { status: 503 });
     if (businessId) {
       const now = new Date();
       const reservation = await Business.updateOne(
         {
-          _id: businessId, isActive: true, pendingApproval: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
           $or: [{ lastAIRequestAt: null }, { lastAIRequestAt: { $lte: new Date(now.getTime() - 5000) } }],
         },
         { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 }, $set: { lastAIRequestAt: now } }
       );
       if (reservation.modifiedCount !== 1) {
         const hasCredits = await Business.exists({
-          _id: businessId, isActive: true, pendingApproval: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
         });
         return NextResponse.json(
           { error: hasCredits ? "Please wait a few seconds before generating another review." : "This business has no AI credits available or is inactive." },
@@ -280,15 +287,31 @@ Rules:
       }
     }
 
-    const usage = await AIUsage.create({ businessSlug, model, status: "pending" }).catch(async (error: unknown) => {
+    const releaseCredit = async () => {
       if (businessId) {
         await Business.updateOne(
           { _id: businessId },
           { $inc: { aiCreditsRemaining: 1, aiCreditsUsed: -1 } }
         );
       }
+    };
+
+    const usage = await (async () => {
+      if (businessSlug === "demo" && !await allowRequest("ai:demo", 20, 60 * 60_000)) return null;
+      if (!await allowRequest("ai:global:daily", dailyLimit, 24 * 60 * 60_000)) return null;
+      return AIUsage.create({ businessSlug, model, status: "pending" });
+    })().catch(async (error: unknown) => {
+      await releaseCredit();
       throw error;
     });
+
+    if (!usage) {
+      await releaseCredit();
+      return NextResponse.json(
+        { error: "AI request limit reached. Please try again later." },
+        { status: 429 }
+      );
+    }
 
     const completion =
       await groq.chat.completions.create({

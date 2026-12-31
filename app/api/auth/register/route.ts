@@ -6,6 +6,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
 
 // Registration input validation
 const registerSchema = z.object({
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   try {
     // Read request data
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request);
 
     // Validate user information
     const validation = registerSchema.safeParse(body);

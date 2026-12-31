@@ -39,6 +39,7 @@ async function BusinessReviewContent({
     slug,
     isActive: true,
     pendingApproval: { $ne: true },
+    approvalRejected: { $ne: true },
   })
     .select("name city state country ownerId googleReviewUrl")
     .lean();
