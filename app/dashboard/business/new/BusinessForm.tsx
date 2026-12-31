@@ -268,9 +268,7 @@ export default function BusinessForm({
             </div>
 
             <p className="mb-6 text-sm text-slate-400">
-              Your customer review page and QR code
-              will be available after the next
-              setup phase.
+              Your customer review page is ready. Open My Businesses to get your shareable link and download your QR code.
             </p>
 
             <Link

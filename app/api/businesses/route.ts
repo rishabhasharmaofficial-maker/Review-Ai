@@ -5,6 +5,9 @@ import mongoose from "mongoose";
 import { z } from "zod";
 
 import { auth } from "@/auth";
+import { accountsEnabled } from "@/lib/auth/account";
+import { readJson } from "@/lib/security/request";
+import { consumeLimits } from "@/lib/security/rate-limit";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business, {
@@ -12,59 +15,8 @@ import Business, {
 } from "@/lib/db/models/Business";
 
 // Validate website URL
-function isValidWebsite(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    return (
-      ["http:", "https:"].includes(url.protocol) &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
-
-// Validate Google review link format
-function isValidGoogleReviewUrl(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.port
-    ) {
-      return false;
-    }
-
-    if (
-      url.hostname === "g.page" &&
-      url.pathname.endsWith("/review")
-    ) {
-      return true;
-    }
-
-    if (
-      url.hostname === "search.google.com" &&
-      url.pathname === "/local/writereview" &&
-      url.searchParams.get("placeid")
-    ) {
-      return true;
-    }
-
-    return false;
-
-  } catch {
-    return false;
-  }
-}
+import { isWebsiteUrl as isValidWebsite, isGoogleReviewUrl } from "@/lib/validation/urls";
+const isValidGoogleReviewUrl = (value: string) => !value || isGoogleReviewUrl(value);
 
 // Business input validation
 const businessSchema = z.object({
@@ -239,9 +191,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
 
-    // Local development only until production
-    // security controls are implemented.
-    if (process.env.NODE_ENV !== "development") {
+    if (!accountsEnabled()) {
       return respond(
         {
           success: false,
@@ -264,8 +214,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json()
-      .catch(() => null);
+    if (!await consumeLimits([{ scope: "create-business", key: ownerId, max: 20, windowMs: 86400000 }])) return respond({ success: false, error: "Business creation limit reached." }, 429);
+    const body = await readJson(request);
 
     const validation =
       businessSchema.safeParse(body);

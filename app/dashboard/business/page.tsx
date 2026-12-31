@@ -16,7 +16,6 @@ import {
   Loader2,
   Pencil,
   QrCode,
-  BarChart3,
   ExternalLink,
 } from "lucide-react";
 
@@ -24,6 +23,10 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
+import { publicOrigin } from "@/lib/validation/urls";
+import ReviewLink from "./ReviewLink";
+import { creditCycle } from "@/lib/review/credit-cycle";
+import { creditUsage } from "@/lib/review/credits";
 
 async function MyBusinessesContent() {
 
@@ -59,6 +62,12 @@ async function MyBusinessesContent() {
     .sort({ createdAt: -1 })
     .lean();
 
+  const now = new Date();
+  const balances = await Promise.all(businesses.map(async (business) => {
+    const cycle = creditCycle(business.paidFrom, business.paidUntil, now);
+    return cycle ? { cycle, usage: await creditUsage(business._id, cycle.key) } : null;
+  }));
+  const origin = publicOrigin();
   const totalBusinesses = businesses.length;
 
   const activeBusinesses = businesses.filter(
@@ -244,7 +253,8 @@ async function MyBusinessesContent() {
 
           <section className="grid gap-5 lg:grid-cols-2">
 
-            {businesses.map((business) => {
+            {businesses.map((business, index) => {
+              const balance = balances[index];
 
               const location = [
                 business.city,
@@ -397,7 +407,20 @@ async function MyBusinessesContent() {
 
                   </div>
 
-                  {/* Upcoming Business Controls */}
+                  {origin && business.isActive && <ReviewLink url={origin + "/r/" + business.slug} />}
+
+                  <div className="my-4 rounded-xl border border-slate-700 p-4 text-sm">
+                    <h3 className="font-semibold">AI credit balance</h3>
+                    {balance ? <>
+                      <p className="mt-2 text-2xl font-bold text-indigo-300">{Math.max(0, balance.cycle.unlocked - (balance.usage?.used || 0))}</p>
+                      <p className="mt-1 text-xs text-slate-400">Available now · cycle {balance.cycle.cycle}/12 · day {balance.cycle.day}/30</p>
+                      <p className="mt-2 text-xs text-slate-400">Unlocked: {balance.cycle.unlocked}/1,500 · Used or reserved: {balance.usage?.used || 0}</p>
+                      <p className="mt-2 text-xs text-slate-400">Active until {business.paidUntil?.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
+                    </> : <p className="mt-2 text-slate-400">AI plan inactive. Contact support to activate.</p>}
+                    <p className="mt-3 text-xs text-slate-400">Lifetime AI drafts: {business.draftsGenerated || 0}</p>
+                  </div>
+
+                  {/* Business Controls */}
 
                   
 <div className="grid grid-cols-2 gap-3">
@@ -413,40 +436,21 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
-  {[
-    {
-      label: "Review Page",
-      icon: ExternalLink,
-    },
-    {
-      label: "QR Code",
-      icon: QrCode,
-    },
-    {
-      label: "Analytics",
-      icon: BarChart3,
-    },
-  ].map((item) => (
+  {business.isActive ? (
+    <>
+      <Link href={"/r/" + business.slug} target="_blank"
+        className="flex flex-col items-center gap-2 rounded-xl border border-slate-700 p-4 text-slate-200">
+        <ExternalLink size={21} /> <span className="text-xs">Review Page</span>
+      </Link>
+      {origin ? (
+        <a href={"/api/businesses/" + business._id.toString() + "/qr"}
+          className="flex flex-col items-center gap-2 rounded-xl border border-slate-700 p-4 text-slate-200">
+          <QrCode size={21} /> <span className="text-xs">Download QR (SVG)</span>
+        </a>
+      ) : <p className="rounded-xl border border-slate-700 p-4 text-xs text-slate-400">Configure APP_URL to enable QR downloads.</p>}
+    </>
+  ) : null}
 
-    <button
-      key={item.label}
-      type="button"
-      disabled
-      className="flex cursor-not-allowed flex-col items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-slate-500"
-    >
-      <item.icon size={21} />
-
-      <span className="text-xs font-medium">
-        {item.label}
-      </span>
-
-      <span className="text-[10px]">
-        Coming Soon
-      </span>
-
-    </button>
-
-  ))}
 
 </div>
 

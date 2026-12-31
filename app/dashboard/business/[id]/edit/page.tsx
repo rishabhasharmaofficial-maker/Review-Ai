@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import { auth } from "@/auth";
+import { accountsEnabled } from "@/lib/auth/account";
+import { consumeLimits } from "@/lib/security/rate-limit";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 
@@ -27,61 +29,8 @@ import Business, {
 
 
 // Validate website URL
-function isValidWebsite(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    return (
-      ["http:", "https:"].includes(url.protocol) &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
-
-
-// Validate Google review URL
-function isValidGoogleReviewUrl(value: string) {
-  if (!value) return true;
-
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.port
-    ) {
-      return false;
-    }
-
-    if (
-      url.hostname === "g.page" &&
-      url.pathname.endsWith("/review")
-    ) {
-      return true;
-    }
-
-    if (
-      url.hostname === "search.google.com" &&
-      url.pathname === "/local/writereview" &&
-      url.searchParams.get("placeid")
-    ) {
-      return true;
-    }
-
-    return false;
-
-  } catch {
-    return false;
-  }
-}
-
+import { isWebsiteUrl as isValidWebsite, isGoogleReviewUrl } from "@/lib/validation/urls";
+const isValidGoogleReviewUrl = (value: string) => !value || isGoogleReviewUrl(value);
 
 // Validate editable business fields
 const updateSchema = z.object({
@@ -165,12 +114,11 @@ async function updateBusiness(
   const editUrl =
     `/dashboard/business/${id}/edit`;
 
-  // Keep business updates development-only
-  // until production security is implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (!accountsEnabled()) {
     redirect(`${editUrl}?error=disabled`);
   }
 
+  if (!await consumeLimits([{ scope: "edit-business", key: ownerId, max: 60, windowMs: 3600000 }])) redirect(editUrl + "?error=rate-limit");
   const validation = updateSchema.safeParse({
 
     name: formData.get("name"),
@@ -324,6 +272,9 @@ async function EditBusinessContent({
         "Please check your business information.";
       break;
 
+    case "rate-limit":
+      errorMessage = "Too many changes. Try again later.";
+      break;
     case "disabled":
       errorMessage =
         "Business editing is currently unavailable.";

@@ -7,14 +7,14 @@ import mongoose from "mongoose";
 import { auth, signOut } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import Business from "@/lib/db/models/Business";
+import { creditCycle } from "@/lib/review/credit-cycle";
 
 import {
   Star,
   LayoutDashboard,
   Store,
   QrCode,
-  BarChart3,
-  Settings,
   LogOut,
   Users,
   Sparkles,
@@ -26,61 +26,28 @@ import {
   Smartphone,
 } from "lucide-react";
 
-// Dashboard navigation items
-const navigation = [
-  {
-    name: "Overview",
-    icon: LayoutDashboard,
-    active: true,
-  },
-  {
-    name: "My Business",
-    icon: Store,
-    active: false,
-  },
-  {
-    name: "QR Codes",
-    icon: QrCode,
-    active: false,
-  },
-  {
-    name: "Analytics",
-    icon: BarChart3,
-    active: false,
-  },
-  {
-    name: "Settings",
-    icon: Settings,
-    active: false,
-  },
-];
-
 // Dashboard metric cards
 const statistics = [
   {
-    title: "Total Scans",
-    value: "—",
+    title: "Businesses",
     icon: Users,
     color: "text-indigo-400",
     background: "bg-indigo-500/10",
   },
   {
-    title: "AI Reviews Generated",
-    value: "—",
+    title: "AI Drafts Generated",
     icon: Sparkles,
     color: "text-purple-400",
     background: "bg-purple-500/10",
   },
   {
-    title: "Reviews Copied",
-    value: "—",
+    title: "Google Links Added",
     icon: Copy,
     color: "text-emerald-400",
     background: "bg-emerald-500/10",
   },
   {
-    title: "Active QR Codes",
-    value: "—",
+    title: "Active Businesses",
     icon: QrCode,
     color: "text-blue-400",
     background: "bg-blue-500/10",
@@ -161,6 +128,11 @@ async function DashboardContent() {
     );
   }
 
+  const businesses = await Business.find({ ownerId: session.user.id }).select("isActive googleReviewUrl draftsGenerated paidFrom paidUntil").lean();
+  const values = [businesses.length, businesses.reduce((sum, item) => sum + (item.draftsGenerated || 0), 0), businesses.filter(item => Boolean(item.googleReviewUrl)).length, businesses.filter(item => item.isActive).length];
+  const paid = businesses.filter(b => b.isActive && creditCycle(b.paidFrom, b.paidUntil)).length;
+  const support = process.env.SUPPORT_EMAIL;
+  const whatsapp = process.env.SUPPORT_WHATSAPP;
   return (
 
     <main className="min-h-screen bg-[#0b0f1a] text-white">
@@ -213,24 +185,7 @@ async function DashboardContent() {
     My Business
   </Link>
 
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
-    <QrCode size={20} />
-    QR Codes
-    <span className="ml-auto text-xs">Soon</span>
-  </div>
-
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
-    <BarChart3 size={20} />
-    Analytics
-    <span className="ml-auto text-xs">Soon</span>
-  </div>
-
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
-    <Settings size={20} />
-    Settings
-    <span className="ml-auto text-xs">Soon</span>
-  </div>
-
+  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300"><QrCode size={20}/> QR Codes</Link>
 </nav>
 
 
@@ -357,6 +312,15 @@ async function DashboardContent() {
 
             </section>
 
+            <section className="rounded-2xl border border-slate-700 bg-slate-900 p-5">
+              <h2 className="font-bold">AI access</h2>
+              <p className="mt-2 text-sm text-slate-300">{paid ? paid + " business plan(s) active." : "Not activated. Contact ReviewAI to arrange paid access."}</p>
+              {support && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support) && <a className="mt-3 inline-block text-sm text-indigo-300" href={"mailto:" + support}>Contact support</a>}
+              {whatsapp && /^[1-9]\d{7,14}$/.test(whatsapp) && <a className="mt-3 ml-3 inline-block text-sm text-emerald-300" href={"https://wa.me/" + whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp support</a>}
+              <p className="mt-2 text-xs text-slate-400">50 new credits per day, up to 1,500 per 30-day cycle. Unused credits roll within the cycle.</p>
+              <Link href="/dashboard/business" className="mt-3 inline-block text-sm text-indigo-300">View business credit balances</Link>
+            </section>
+
             {/* Statistics */}
             <section>
 
@@ -366,7 +330,7 @@ async function DashboardContent() {
 
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
-                {statistics.map((stat) => {
+                {statistics.map((stat, index) => {
 
                   const Icon = stat.icon;
 
@@ -390,11 +354,11 @@ async function DashboardContent() {
                       </p>
 
                       <p className="mt-2 text-3xl font-bold">
-                        {stat.value}
+                        {values[index]}
                       </p>
 
                       <p className="mt-3 text-xs text-slate-500">
-                        Not connected yet
+                        Actual saved totals
                       </p>
 
                     </div>
@@ -461,7 +425,7 @@ async function DashboardContent() {
 
                 <div className="mt-5 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-500">
 
-                  Business setup required.
+                  Open My Business to download QR codes and copy NFC links.
 
                 </div>
 

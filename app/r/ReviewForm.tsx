@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { EXPERIENCE_TAGS as experienceTags, LANGUAGES as languages, TONES as tones } from "@/lib/review/options";
 
 import {
   Star,
@@ -18,35 +19,6 @@ import {
 } from "lucide-react";
 
 
-const experienceTags = [
-  "Good Service",
-  "Friendly Staff",
-  "Clean Place",
-  "Good Quality",
-  "Affordable Price",
-  "Quick Service",
-  "Helpful Staff",
-  "Well Organized",
-  "Good Value for Money",
-  "Long Waiting Time",
-  "Service is fast",
-  "Price is very good",
-  "Needs Improvement",
-];
-
-const languages = [
-  "English",
-  "Hindi",
-  "Hinglish",
-  "Punjabi",
-] as const;
-
-const tones = [
-  "Friendly",
-  "Professional",
-  "Casual",
-] as const;
-
 const ratingLabels = [
   "Select your rating",
   "Very Poor",
@@ -59,12 +31,20 @@ const ratingLabels = [
 interface ReviewFormProps {
   businessName: string;
   location?: string;
+  slug: string;
+  googleReviewUrl?: string;
+  aiEnabled?: boolean;
 }
 export default function ReviewForm({
   businessName,
   location,
+  slug,
+  googleReviewUrl,
+  aiEnabled = true,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
+  const pending = useRef(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
 
   const [selectedTags, setSelectedTags] =
@@ -76,6 +56,7 @@ export default function ReviewForm({
   const [tone, setTone] =
     useState<(typeof tones)[number]>("Casual");
 
+  const [feedback, setFeedback] = useState("");
   const [review, setReview] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -99,13 +80,13 @@ export default function ReviewForm({
     );
   }
 
-  // Generate AI review without written feedback
+  // Generate an optional draft from the customer's genuine experience
   async function generateReview(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
-    if (loading) return;
+    if (pending.current || !aiEnabled) return;
 
     resetDraft();
 
@@ -114,13 +95,22 @@ export default function ReviewForm({
       return;
     }
 
-    if (selectedTags.length === 0) {
+    if (selectedTags.length === 0 && !feedback.trim()) {
       setError(
-        "Please select at least one experience option."
+        "Please choose an option or describe your experience."
       );
       return;
     }
 
+    const key = JSON.stringify([rating, [...selectedTags].sort(), feedback.trim(), language, tone]);
+    if (drafts[key]) { setReview(drafts[key]); return; }
+    if (slug === "demo") {
+      const draft = [feedback.trim(), selectedTags.join(", ")].filter(Boolean).join("\n");
+      setReview(draft);
+      setDrafts(previous => ({ ...previous, [key]: draft }));
+      return;
+    }
+    pending.current = true;
     setLoading(true);
 
     try {
@@ -134,9 +124,10 @@ export default function ReviewForm({
           },
 
           body: JSON.stringify({
+            slug,
             rating,
             tags: selectedTags,
-            feedback: "",
+            feedback: feedback.trim(),
             language,
             tone,
           }),
@@ -152,6 +143,7 @@ export default function ReviewForm({
       }
 
       setReview(data.review);
+      setDrafts(previous => ({ ...previous, [key]: data.review }));
 
     } catch (error) {
       setError(
@@ -160,6 +152,7 @@ export default function ReviewForm({
           : "Something went wrong. Please try again."
       );
     } finally {
+      pending.current = false;
       setLoading(false);
     }
   }
@@ -320,6 +313,22 @@ export default function ReviewForm({
 
               </section>
 
+              <section>
+                <label htmlFor="customer-feedback" className="mb-2 block font-semibold">
+                  Describe your experience (optional)
+                </label>
+                <textarea
+                  id="customer-feedback"
+                  value={feedback}
+                  onChange={(event) => { setFeedback(event.target.value); resetDraft(); }}
+                  maxLength={1000}
+                  rows={4}
+                  placeholder="What actually happened? Include anything you liked or disliked."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm"
+                />
+                <p className="text-xs text-slate-400">Do not include private information, medical details, or other people&apos;s personal information. Your selected options and text are sent to our AI provider when you request a draft.</p>
+              </section>
+
               {/* Language Selection */}
               <section>
 
@@ -396,9 +405,9 @@ export default function ReviewForm({
               <button
                 type="submit"
                 disabled={
-                  loading ||
+                  loading || !aiEnabled ||
                   rating === 0 ||
-                  selectedTags.length === 0
+                  (selectedTags.length === 0 && !feedback.trim())
                 }
                 className="flex w-full items-center justify-center gap-3 rounded-xl bg-indigo-600 px-5 py-4 font-semibold transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -414,17 +423,14 @@ export default function ReviewForm({
                 ) : (
                   <>
                     <Sparkles size={20} />
-                    {review
-                      ? "Regenerate My Review"
-                      : "Generate My Review"}
+                    {slug === "demo" ? "Preview sample draft" : review ? "Show draft again" : "Generate My Review"}
                   </>
                 )}
 
               </button>
 
               <p className="text-center text-xs leading-relaxed text-slate-500">
-                AI-assisted writing based on your selected
-                experience. Review and verify before sharing.
+                {slug === "demo" ? "Local demonstration: your own text and selected options are shown without AI or translation." : !aiEnabled ? "AI assistance is currently inactive. You can still write your own Google review." : "Optional AI-assisted writing. Review and verify before sharing."}
               </p>
 
               {/* Generated Review */}
@@ -480,7 +486,7 @@ export default function ReviewForm({
 
                   <button
                     type="button"
-                    disabled={!approved || !review.trim()}
+                    disabled={!approved || !review.trim() || slug === "demo"}
                     onClick={copyReview}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-4 font-semibold transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -525,6 +531,17 @@ export default function ReviewForm({
             </fieldset>
 
           </form>
+
+          {googleReviewUrl && (
+            <div className="space-y-3 border-t border-slate-800 p-5">
+              <p className="text-sm text-slate-300">You can write your own Google review without using AI, regardless of your rating.</p>
+              <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer"
+                 className="block rounded-xl border border-indigo-400 p-3 text-center font-semibold text-indigo-300 hover:bg-indigo-500/10">
+                Open Google review page
+              </a>
+              <p className="text-xs text-slate-400">Posting is your choice. ReviewAI does not post reviews automatically.</p>
+            </div>
+          )}
 
           {/* Privacy Footer */}
           <div className="border-t border-slate-800 p-5">

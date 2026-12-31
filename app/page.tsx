@@ -38,12 +38,10 @@ export default function Home() {
           </a>
         </div>
 
-        <Link
-          href="/r/demo"
-          className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold transition hover:bg-indigo-500"
-        >
-          Try Live Demo
-        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link href="/login" className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-200">Sign in</Link>
+          <Link href="/register" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Get started</Link>
+        </div>
 
       </nav>
 
@@ -72,13 +70,13 @@ export default function Home() {
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">
 
-          <a
-            href="#features"
+          <Link
+            href="/r/demo"
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-semibold transition hover:bg-indigo-500"
           >
-            Explore ReviewAI
+            Try Review Demo
             <ArrowRight size={20} />
-          </a>
+          </Link>
 
           <a
             href="#how-it-works"
@@ -143,15 +141,15 @@ export default function Home() {
             },
             {
               icon: BarChart3,
-              title: "Business Analytics",
+              title: "Business Dashboard",
               description:
-                "Track scans, generated drafts, link clicks and customer engagement.",
+                "Manage your businesses, review links and generated draft totals.",
             },
             {
               icon: Globe,
               title: "Multiple Languages",
               description:
-                "Support customer feedback in English, Hindi and Hinglish.",
+                "Support customer feedback in English, Hindi, Hinglish and Punjabi.",
             },
             {
               icon: ShieldCheck,

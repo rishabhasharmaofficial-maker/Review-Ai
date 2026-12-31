@@ -4,11 +4,10 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Loader2 } from "lucide-react";
 
-import { connectDB } from "@/lib/db/mongoose";
-import Business from "@/lib/db/models/Business";
-import User from "@/lib/db/models/User";
+import { activeReviewBusiness } from "@/lib/review/business";
 
 import ReviewForm from "../ReviewForm";
+import { isGoogleReviewUrl } from "@/lib/validation/urls";
 
 interface ReviewPageProps {
   params: Promise<{
@@ -33,28 +32,8 @@ async function BusinessReviewContent({
     notFound();
   }
 
-  await connectDB();
-
-  const business = await Business.findOne({
-    slug,
-    isActive: true,
-  })
-    .select("name city state country ownerId")
-    .lean();
-
-  if (!business) {
-    notFound();
-  }
-
-  const owner = await User.exists({
-    _id: business.ownerId,
-    role: "business",
-    isActive: true,
-  });
-
-  if (!owner) {
-    notFound();
-  }
+  const business = await activeReviewBusiness(slug);
+  if (!business) notFound();
 
   const location = [
     business.city,
@@ -69,6 +48,9 @@ async function BusinessReviewContent({
       key={slug}
       businessName={business.name}
       location={location}
+      slug={slug}
+      aiEnabled={business.aiEnabled}
+      googleReviewUrl={isGoogleReviewUrl(business.googleReviewUrl) ? business.googleReviewUrl : undefined}
     />
   );
 }

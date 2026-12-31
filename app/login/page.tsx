@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 
 import {
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 export default function LoginPage() {
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,15 +59,15 @@ export default function LoginPage() {
 
       if (!result || result.error || !result.ok) {
         setError(
-          "Unable to sign in. Check your email and password or try again later."
+          "Unable to sign in. Check your credentials, verify your email, or try again later."
         );
         return;
       }
 
       setSuccess(true);
-setPassword("");
-
-window.location.assign("/dashboard");
+      setPassword("");
+      router.replace("/dashboard");
+      router.refresh();
 
     } catch {
       setError(
@@ -309,6 +311,8 @@ window.location.assign("/dashboard");
             </form>
 
           )}
+
+          <div className="mt-4 flex flex-wrap justify-center gap-4 text-xs text-indigo-300"><Link href="/account/forgot">Forgot password?</Link><Link href="/account/resend">Resend verification</Link></div>
 
           {/* Registration Link */}
           {!success && (

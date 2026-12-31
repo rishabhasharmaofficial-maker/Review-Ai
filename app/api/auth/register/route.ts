@@ -5,6 +5,9 @@ import { z } from "zod";
 
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import { accountsEnabled, requiresVerification, sendAccountLink } from "@/lib/auth/account";
+import { readJson } from "@/lib/security/request";
+import { clientKey, consumeLimits } from "@/lib/security/rate-limit";
 
 // Registration input validation
 const registerSchema = z.object({
@@ -32,9 +35,7 @@ const registerSchema = z.object({
 
 // Registration API
 export async function POST(request: Request) {
-  // Keep registration local until production
-  // security and rate limiting are implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (!accountsEnabled()) {
     return NextResponse.json(
       { error: "Registration is not available yet." },
       { status: 503 }
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   try {
     // Read request data
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request, 4096);
 
     // Validate user information
     const validation = registerSchema.safeParse(body);
@@ -61,6 +62,11 @@ export async function POST(request: Request) {
     }
 
     const { name, email, password } = validation.data;
+    if (!await consumeLimits([
+      { scope: "register-client", key: clientKey(request), max: 10, windowMs: 3600000 },
+      { scope: "register-email", key: email, max: 3, windowMs: 3600000 },
+      { scope: "register-global", key: "all", max: 100, windowMs: 3600000 },
+    ])) return NextResponse.json({ error: "Too many registration attempts." }, { status: 429 });
 
     // Connect to MongoDB
     await connectDB();
@@ -72,6 +78,7 @@ export async function POST(request: Request) {
     const existingUser = await User.exists({ email });
 
     if (existingUser) {
+      if (requiresVerification()) return NextResponse.json({ success: true, verificationRequired: true }, { status: 202 });
       return NextResponse.json(
         {
           success: false,
@@ -97,6 +104,12 @@ export async function POST(request: Request) {
       isActive: true,
     });
 
+    if (requiresVerification()) {
+      try { await sendAccountLink(user._id, email, "verify"); }
+      catch { console.error("Verification email could not be sent"); }
+      return NextResponse.json({ success: true, verificationRequired: true }, { status: 202 });
+    }
+
     // Return safe user information
     return NextResponse.json(
       {
@@ -120,6 +133,7 @@ export async function POST(request: Request) {
       "code" in error &&
       error.code === 11000
     ) {
+      if (requiresVerification()) return NextResponse.json({ success: true, verificationRequired: true }, { status: 202 });
       return NextResponse.json(
         {
           success: false,

@@ -46,6 +46,9 @@ export interface IBusiness {
   googleReviewUrl: string;
   logo: string;
   isActive: boolean;
+  draftsGenerated?: number;
+  paidFrom?: Date | null;
+  paidUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -154,6 +157,9 @@ const BusinessSchema = new Schema<IBusiness>(
       default: "",
     },
 
+    draftsGenerated: { type: Number, default: 0, min: 0 },
+    paidFrom: { type: Date, default: null },
+    paidUntil: { type: Date, default: null },
     isActive: {
       type: Boolean,
       default: true,
