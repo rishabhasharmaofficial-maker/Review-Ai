@@ -2,8 +2,7 @@ export function googleReviewLink(value: string | undefined): string | undefined 
   const reviewUrl = URL.canParse(value || "")
     ? new URL(value!)
     : null;
-  return
-    reviewUrl &&
+  return reviewUrl &&
     reviewUrl.protocol === "https:" &&
     !reviewUrl.username && !reviewUrl.password && !reviewUrl.port &&
     ((reviewUrl.hostname === "g.page" && reviewUrl.pathname.endsWith("/review")) ||
