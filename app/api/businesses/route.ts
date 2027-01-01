@@ -1,5 +1,5 @@
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -308,6 +308,31 @@ export async function POST(request: Request) {
       isActive: false,
       pendingApproval: true,
     });
+
+    // Optional owner alert; a mail failure must never undo a saved business request.
+    const notifyTo = process.env.REVIEWAI_ADMIN_NOTIFICATION_EMAIL?.trim();
+    const mailKey = process.env.RESEND_API_KEY;
+    const mailFrom = process.env.REVIEWAI_EMAIL_FROM;
+    if (notifyTo && mailKey && mailFrom && z.string().email().safeParse(notifyTo).success) {
+      after(async () => {
+        try {
+          if (!await allowRequest("admin:approval-email", 20, 60 * 60_000)) return;
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + mailKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              from: mailFrom, to: [notifyTo],
+              subject: "ReviewAI: New business approval request",
+              text: "A new business request is awaiting your approval. Sign in to ReviewAI and open the Admin Dashboard to verify payment and review the request.",
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) console.warn("ReviewAI admin notification rejected:", response.status);
+        } catch {
+          console.warn("ReviewAI admin notification failed.");
+        }
+      });
+    }
 
     return respond(
       {

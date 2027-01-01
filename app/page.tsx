@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getSocialLinks } from "@/lib/site-settings";
 
 import {
   Star,
@@ -12,26 +15,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 
-// Accept only official HTTPS channel and profile links.
-function socialLink(value: string | undefined, platform: "whatsapp" | "instagram") {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return undefined;
-    if (platform === "whatsapp") {
-      if (!["whatsapp.com", "www.whatsapp.com"].includes(url.hostname) || !/^\/channel\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) return undefined;
-    } else {
-      if (!["instagram.com", "www.instagram.com"].includes(url.hostname) || !/^\/[a-zA-Z0-9._]+\/?$/.test(url.pathname)) return undefined;
-    }
-    return url.origin + url.pathname;
-  } catch {
-    return undefined;
-  }
-}
-
 export default function Home() {
-  const whatsapp = socialLink(process.env.REVIEWAI_WHATSAPP_CHANNEL_URL, "whatsapp");
-  const instagram = socialLink(process.env.REVIEWAI_INSTAGRAM_URL, "instagram");
   return (
     <main className="min-h-screen bg-[#080d19] text-white">
 
@@ -59,6 +43,7 @@ export default function Home() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <a href="#social" className="text-sm text-slate-300 hover:text-white">Follow us</a>
           <Link href="/dashboard" className="text-sm text-slate-300 hover:text-white">Dashboard</Link>
           <Link href="/login" className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold hover:bg-slate-800">Sign In</Link>
           <Link href="/register" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold transition hover:bg-indigo-500">Create Account</Link>
@@ -263,28 +248,30 @@ export default function Home() {
           <Link href="/forgot-password" className="text-slate-300 hover:text-white">Forgot Password</Link>
           <Link href="/dashboard" className="text-slate-300 hover:text-white">Dashboard</Link>
         </div>
-        {(whatsapp || instagram) && (
-          <section aria-label="Social media" className="mb-6 border-t border-slate-800 pt-5">
-            <p className="mb-3 font-medium text-slate-300">Follow ReviewAI</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {whatsapp && (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 px-4 py-3 text-emerald-400 transition hover:bg-emerald-500/10">
-                  <MessageCircle size={20} aria-hidden="true" /> WhatsApp Channel
-                </a>
-              )}
-              {instagram && (
-                <a href={instagram} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-pink-500/30 px-4 py-3 text-pink-400 transition hover:bg-pink-500/10">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg> Instagram
-                </a>
-              )}
-            </div>
-          </section>
-        )}
+        <Suspense fallback={<p className="mb-6 text-slate-400">Follow ReviewAI · Loading social links…</p>}><SocialLinks /></Suspense>
         © ReviewAI. All rights reserved.
       </footer>
 
     </main>
+  );
+}
+
+async function SocialLinks() {
+  await connection();
+  const { whatsapp, instagram } = await getSocialLinks().catch(() => ({ whatsapp: "", instagram: "" }));
+  return (
+    <section id="social" aria-label="Social media" className="mb-6 border-t border-slate-800 pt-5">
+      <p className="mb-3 font-medium text-slate-300">Follow ReviewAI</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 px-4 py-3 text-emerald-400 hover:bg-emerald-500/10">
+          <MessageCircle size={20} aria-hidden="true" /> WhatsApp Channel
+        </a> : <span className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-3 text-slate-400"><MessageCircle size={20} aria-hidden="true" /> WhatsApp Channel · Coming soon</span>}
+        {instagram ? <a href={instagram} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl border border-pink-500/30 px-4 py-3 text-pink-400 hover:bg-pink-500/10">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg> Instagram
+        </a> : <span className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-3 text-slate-400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg> Instagram · Coming soon</span>}
+      </div>
+    </section>
   );
 }

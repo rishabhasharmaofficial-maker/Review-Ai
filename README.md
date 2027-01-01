@@ -61,4 +61,8 @@ Approved shops have a Reviews & Analytics page under My Businesses. Customers ma
 
 ## Public social links
 
-Optional homepage footer links: set REVIEWAI_WHATSAPP_CHANNEL_URL to the official HTTPS WhatsApp channel URL (whatsapp.com/channel/...), and REVIEWAI_INSTAGRAM_URL to the official HTTPS Instagram profile URL (instagram.com/...). Unset or invalid links are hidden. Rebuild after changing either variable because the homepage is statically rendered. These are external links only, not account integrations, messaging or automated posting.
+Manage official Instagram and WhatsApp channel URLs from Admin Dashboard > Website social links. Valid HTTPS profile and channel links appear on the homepage without a rebuild. Empty fields display Coming soon. Existing REVIEWAI_WHATSAPP_CHANNEL_URL and REVIEWAI_INSTAGRAM_URL environment values serve as defaults until the first save. These are external links only, not account integrations, messaging or automated posting.
+
+## Admin approval notifications
+
+The admin dashboard shows all pending requests at the top and refreshes every 30 seconds while visible (unless a form field is focused). The queue works independently of email delivery. To enable optional email alerts for newly created requests, set REVIEWAI_ADMIN_NOTIFICATION_EMAIL to an address you control, with valid RESEND_API_KEY and REVIEWAI_EMAIL_FROM. The testing sender can send only to the Resend account email. Alerts are best-effort, limited to 20 per UTC hour, and do not include customer details or reset links. Older pending requests appear in the dashboard, but do not trigger retroactive emails. No browser push or background notification subscription is included.

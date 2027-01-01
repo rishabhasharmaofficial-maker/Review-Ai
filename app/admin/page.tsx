@@ -8,6 +8,8 @@ import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
 import AIUsage from "@/lib/db/models/AIUsage";
+import { getSocialLinks, socialLink, SiteSettingsModel } from "@/lib/site-settings";
+import PendingNotice from "./PendingNotice";
 
 type Usage = {
   _id: string;
@@ -89,8 +91,26 @@ async function rejectShop(slug: string) {
   revalidatePath("/admin");
 }
 
-async function AdminContent() {
+async function saveSocialLinks(formData: FormData) {
+  "use server";
   await requireAdmin();
+  const whatsapp = String(formData.get("whatsapp") ?? "").trim();
+  const instagram = String(formData.get("instagram") ?? "").trim();
+  const wa = socialLink(whatsapp, "whatsapp");
+  const ig = socialLink(instagram, "instagram");
+  if ((whatsapp && !wa) || (instagram && !ig)) redirect("/admin?social=invalid#social-settings");
+  await SiteSettingsModel.updateOne({ _id: "public-social" }, { $set: { whatsapp: wa ?? "", instagram: ig ?? "" } }, { upsert: true });
+  revalidatePath("/");
+  revalidatePath("/admin");
+  redirect("/admin?social=saved#social-settings");
+}
+
+type AdminProps = { searchParams: Promise<{ social?: string }> };
+
+async function AdminContent({ searchParams }: AdminProps) {
+  await requireAdmin();
+  const socialStatus = (await searchParams).social;
+  const social = await getSocialLinks();
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const pricedModel = process.env.GROQ_PRICED_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -198,10 +218,54 @@ async function AdminContent() {
             <p className="mt-1 text-xs text-slate-400">Owner only</p>
             <h1 className="mt-2 text-3xl font-bold">Admin Dashboard</h1>
           </div>
-          <form action={logout}>
-            <button className="rounded-xl border border-slate-700 px-4 py-2 text-sm">Log out</button>
-          </form>
+          <div className="flex flex-wrap items-center gap-3">
+            <PendingNotice count={pendingShops} />
+            <form action={logout}>
+              <button className="rounded-xl border border-slate-700 px-4 py-2 text-sm">Log out</button>
+            </form>
+          </div>
         </header>
+        <section id="pending-requests" className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
+          <div>
+            <h2 className="text-xl font-semibold">Business approval requests ({pendingShops})</h2>
+            <p className="mt-1 text-sm text-slate-400">Verify payment before approving. New requests appear while this page is open.</p>
+          </div>
+          {rows.filter(row => row.pendingApproval).map(row => (
+            <article key={row.slug} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 p-4">
+              <div className="min-w-0">
+                <h3 className="break-words font-semibold">{row.name}</h3>
+                <p className="break-all text-sm text-slate-400">{row.owner}</p>
+                <p className="text-xs text-slate-400">{row.detail}</p>
+                {!row.ownerActive && <p className="text-xs text-amber-400">Owner account inactive or unavailable.</p>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <form action={setShopActive.bind(null, row.slug, true, true)}>
+                  <button disabled={!row.ownerActive} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold disabled:opacity-50">Approve shop</button>
+                </form>
+                <form action={rejectShop.bind(null, row.slug)}>
+                  <button className="rounded-lg border border-red-500/40 px-4 py-2 text-sm text-red-400">Reject request</button>
+                </form>
+              </div>
+            </article>
+          ))}
+          {!pendingShops && <p className="text-sm text-slate-400">No pending business requests.</p>}
+        </section>
+        <section id="social-settings" className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <h2 className="text-xl font-semibold">Website social links</h2>
+          <p className="text-sm text-slate-400">Set the official ReviewAI pages displayed on your homepage.</p>
+          {socialStatus === "saved" && <p role="status" className="text-sm text-emerald-400">Social links saved.</p>}
+          {socialStatus === "invalid" && <p role="alert" className="text-sm text-red-400">Enter valid HTTPS Instagram profile and WhatsApp channel links, or leave a field blank.</p>}
+          <form action={saveSocialLinks} className="space-y-3">
+            <label className="block text-sm text-slate-300">Instagram profile URL
+              <input name="instagram" type="url" defaultValue={social.instagram} maxLength={2048} placeholder="https://www.instagram.com/yourprofile/" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
+            </label>
+            <label className="block text-sm text-slate-300">WhatsApp channel URL
+              <input name="whatsapp" type="url" defaultValue={social.whatsapp} maxLength={2048} placeholder="https://whatsapp.com/channel/..." className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
+            </label>
+            <button className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold">Save social links</button>
+            <Link href="/#social" className="ml-4 text-sm text-indigo-400">View on homepage</Link>
+          </form>
+        </section>
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <p className="text-sm text-slate-400">Estimated AI expense · tracked lifetime</p>
           <p className="mt-2 text-3xl font-bold">{totalCost}</p>
@@ -222,7 +286,7 @@ async function AdminContent() {
             <p className="mt-1 text-sm text-slate-400">Verify payment before approving a shop. Allocate credits separately after approval.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {rows.map((row) => (
+            {rows.filter(row => !row.pendingApproval).map((row) => (
               <article key={row.slug} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -337,6 +401,6 @@ async function AdminContent() {
   );
 }
 
-export default function AdminPage() {
-  return <Suspense fallback={<p className="p-8">Loading admin dashboard...</p>}><AdminContent /></Suspense>;
+export default function AdminPage(props: AdminProps) {
+  return <Suspense fallback={<p className="p-8">Loading admin dashboard...</p>}><AdminContent {...props} /></Suspense>;
 }
