@@ -1,5 +1,5 @@
 
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -8,6 +8,11 @@ import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import { allowRequest } from "@/lib/request-limit";
 import { adminMfaRequired, adminMfaConfig, matchingStep } from "@/lib/admin-mfa";
+
+// Only reveal the extra verification step after validating the password.
+class VerificationRequired extends CredentialsSignin {
+  code = "verification_required";
+}
 
 // Login input validation
 const loginSchema = z.object({
@@ -133,13 +138,13 @@ callbacks: {
           const config = adminMfaConfig(user.email);
           if (!config) return null;
           const step = matchingStep(config.key, otp);
-          if (step === null) return null;
+          if (step === null) throw new VerificationRequired();
           // A successfully used time step cannot be used again, even by a concurrent request.
           const consumed = await User.updateOne({
             _id: user._id, role: "admin", isActive: true,
             $or: [{ adminTotpLastStep: { $exists: false } }, { adminTotpLastStep: { $lt: step } }],
           }, { $set: { adminTotpLastStep: step } });
-          if (consumed.modifiedCount !== 1) return null;
+          if (consumed.modifiedCount !== 1) throw new VerificationRequired();
           adminMfa = config.marker;
         }
 

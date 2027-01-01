@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -57,10 +58,15 @@ export default function LoginPage() {
        redirectTo: "/dashboard",
       });
 
+      if (result?.error === "CredentialsSignin" && result.code === "verification_required") {
+        setNeedsVerification(true);
+        setError(otp ? "Enter a fresh authenticator code and try again." : "");
+        setOtp("");
+        return;
+      }
+
       if (!result || result.error || !result.ok) {
-        setError(
-          "Unable to sign in. Check your email and password. Admins must enter a fresh authenticator code. Try again later if rate limited."
-        );
+        setError("Unable to sign in. Check your credentials or try again later.");
         return;
       }
 
@@ -195,9 +201,12 @@ window.location.assign("/dashboard");
                       autoComplete="email"
                       placeholder="you@example.com"
                       value={email}
-                      onChange={(e) =>
-                        setEmail(e.target.value)
-                      }
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setNeedsVerification(false);
+                        setOtp("");
+                        setError("");
+                      }}
                       maxLength={254}
                       required
                       className={inputClass}
@@ -234,9 +243,12 @@ window.location.assign("/dashboard");
                       autoComplete="current-password"
                       placeholder="Enter your password"
                       value={password}
-                      onChange={(e) =>
-                        setPassword(e.target.value)
-                      }
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setNeedsVerification(false);
+                        setOtp("");
+                        setError("");
+                      }}
                       required
                       className={inputClass}
                     />
@@ -264,13 +276,16 @@ window.location.assign("/dashboard");
 
                 </div>
 
-                <div>
-                  <label htmlFor="otp" className="mb-2 block text-sm font-medium">Authenticator code (admins only)</label>
-                  <input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                    value={otp} onChange={e => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
-                    placeholder="6-digit code" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-slate-900" />
-                  <p className="mt-2 text-xs text-slate-600">Business owners can leave this empty.</p>
-                </div>
+                {needsVerification && (
+                  <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
+                    <label htmlFor="otp" className="mb-2 block text-sm font-medium">Authenticator code</label>
+                    <input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                      value={otp} onChange={e => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
+                      required pattern="[0-9]{6}"
+                      placeholder="6-digit code" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-slate-900" />
+                    <p className="mt-2 text-xs text-slate-600">Enter the current code from your authenticator app.</p>
+                  </div>
+                )}
 
                 <Link href="/forgot-password" className="block text-right text-sm font-medium text-teal-700 hover:text-teal-800">
                   Forgot password or email?
@@ -312,7 +327,7 @@ window.location.assign("/dashboard");
                     </>
                   ) : (
                     <>
-                      Sign In
+                      {needsVerification ? "Verify & Sign In" : "Sign In"}
                       <ArrowRight size={20} />
                     </>
                   )}
