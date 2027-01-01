@@ -10,7 +10,6 @@ import {
   Smartphone,
   Globe,
   MessageCircle,
-  Instagram,
 } from "lucide-react";
 
 // Accept only official HTTPS channel and profile links.
@@ -277,7 +276,7 @@ export default function Home() {
               {instagram && (
                 <a href={instagram} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border border-pink-500/30 px-4 py-3 text-pink-400 transition hover:bg-pink-500/10">
-                  <Instagram size={20} aria-hidden="true" /> Instagram
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg> Instagram
                 </a>
               )}
             </div>
