@@ -9,6 +9,7 @@ import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import { allowRequest } from "@/lib/request-limit";
 import { readJson } from "@/lib/read-json";
+import { socialLink } from "@/lib/social-link";
 import Business, {
   BUSINESS_CATEGORIES,
 } from "@/lib/db/models/Business";
@@ -129,6 +130,13 @@ const businessSchema = z.object({
     .optional()
     .default(""),
 
+  instagramUrl: z.string().trim().max(2048).optional().default("")
+    .refine(value => !value || Boolean(socialLink(value, "instagram")), { message: "Enter a valid Instagram profile URL." })
+    .transform(value => socialLink(value, "instagram") ?? ""),
+  whatsappChannelUrl: z.string().trim().max(2048).optional().default("")
+    .refine(value => !value || Boolean(socialLink(value, "whatsapp")), { message: "Enter a valid WhatsApp channel URL." })
+    .transform(value => socialLink(value, "whatsapp") ?? ""),
+
 }).strict();
 
 // Prevent private API responses from being cached
@@ -214,7 +222,7 @@ export async function GET() {
       ownerId,
     })
       .select(
-        "name slug category description address city state country phone website googleReviewUrl logo isActive pendingApproval approvalRejected createdAt updatedAt"
+        "name slug category description address city state country phone website googleReviewUrl instagramUrl whatsappChannelUrl logo isActive pendingApproval approvalRejected createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();

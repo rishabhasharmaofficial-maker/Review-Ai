@@ -44,6 +44,8 @@ export interface IBusiness {
   phone: string;
   website: string;
   googleReviewUrl: string;
+  instagramUrl?: string;
+  whatsappChannelUrl?: string;
   logo: string;
   isActive: boolean;
   pendingApproval?: boolean;
@@ -152,6 +154,9 @@ const BusinessSchema = new Schema<IBusiness>(
       maxlength: 2048,
       default: "",
     },
+
+    instagramUrl: { type: String, trim: true, maxlength: 2048, default: "" },
+    whatsappChannelUrl: { type: String, trim: true, maxlength: 2048, default: "" },
 
     logo: {
       type: String,

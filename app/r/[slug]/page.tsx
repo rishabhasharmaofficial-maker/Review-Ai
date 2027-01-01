@@ -10,6 +10,7 @@ import User from "@/lib/db/models/User";
 
 import ReviewForm from "../ReviewForm";
 import { googleReviewLink } from "@/lib/google-review-link";
+import { socialLink } from "@/lib/social-link";
 
 interface ReviewPageProps {
   params: Promise<{
@@ -42,7 +43,7 @@ async function BusinessReviewContent({
     pendingApproval: { $ne: true },
     approvalRejected: { $ne: true },
   })
-    .select("name city state country ownerId googleReviewUrl")
+    .select("name city state country ownerId googleReviewUrl instagramUrl whatsappChannelUrl")
     .lean();
 
   if (!business) {
@@ -76,6 +77,8 @@ async function BusinessReviewContent({
       businessSlug={slug}
       location={location}
       googleReviewUrl={googleReviewUrl}
+      instagramUrl={socialLink(business.instagramUrl, "instagram")}
+      whatsappChannelUrl={socialLink(business.whatsappChannelUrl, "whatsapp")}
     />
   );
 }

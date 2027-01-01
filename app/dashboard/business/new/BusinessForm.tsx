@@ -99,6 +99,8 @@ export default function BusinessForm({
       googleReviewUrl: String(
         formData.get("googleReviewUrl") || ""
       ).trim(),
+      instagramUrl: String(formData.get("instagramUrl") || "").trim(),
+      whatsappChannelUrl: String(formData.get("whatsappChannelUrl") || "").trim(),
     };
 
     if (data.name.length < 2) {
@@ -600,6 +602,20 @@ export default function BusinessForm({
 
                     </p>
 
+                  </div>
+
+
+                  <div id="social-links" className="space-y-4">
+                    <h2 className="text-lg font-semibold">Business Social Links (optional)</h2>
+                    <p className="text-xs text-slate-400">Customers who scan your shop QR code can choose to follow your business on Instagram or WhatsApp. Following is never required to leave a review.</p>
+                    <div>
+                      <label htmlFor="instagramUrl" className={labelClass}>Instagram Profile URL</label>
+                      <input id="instagramUrl" name="instagramUrl" type="url" maxLength={2048} placeholder="https://www.instagram.com/yourshop/" className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="whatsappChannelUrl" className={labelClass}>WhatsApp Channel URL</label>
+                      <input id="whatsappChannelUrl" name="whatsappChannelUrl" type="url" maxLength={2048} placeholder="https://whatsapp.com/channel/..." className={inputClass} />
+                    </div>
                   </div>
 
                 </section>

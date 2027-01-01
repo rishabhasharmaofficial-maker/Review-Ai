@@ -47,12 +47,16 @@ interface ReviewFormProps {
   businessSlug?: string;
   location?: string;
   googleReviewUrl?: string;
+  instagramUrl?: string;
+  whatsappChannelUrl?: string;
 }
 export default function ReviewForm({
   businessName,
   businessSlug = "demo",
   location,
   googleReviewUrl,
+  instagramUrl,
+  whatsappChannelUrl,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
 
@@ -241,6 +245,23 @@ export default function ReviewForm({
               </a>
               <p className="text-xs text-slate-400">Or use the optional AI review writer below.</p>
             </div>
+          )}
+
+          {(instagramUrl || whatsappChannelUrl) && (
+            <section aria-label="Follow this business" className="mx-6 mt-5 space-y-3 rounded-2xl border border-slate-700 bg-slate-900/60 p-4 text-center sm:mx-8">
+              <h2 className="font-semibold">Stay connected with {businessName}</h2>
+              <p className="text-xs text-slate-400">Follow us for updates and offers. Optional — no follow required to review.</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-pink-500/40 px-4 py-3 text-sm font-semibold text-pink-400 hover:bg-pink-500/10">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg> Follow on Instagram
+                </a>}
+                {whatsappChannelUrl && <a href={whatsappChannelUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 px-4 py-3 text-sm font-semibold text-emerald-400 hover:bg-emerald-500/10">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M9 8c0 3 3 6 6 6l1-1-2-1-1 1c-1.5-.5-2.5-1.5-3-3l1-1-1-2Z"/></svg> Follow WhatsApp Channel
+                </a>}
+              </div>
+            </section>
           )}
 
           <form onSubmit={generateReview}>

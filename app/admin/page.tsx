@@ -8,7 +8,6 @@ import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
 import AIUsage from "@/lib/db/models/AIUsage";
-import { getSocialLinks, socialLink, SiteSettingsModel } from "@/lib/site-settings";
 import PendingNotice from "./PendingNotice";
 
 type Usage = {
@@ -91,26 +90,8 @@ async function rejectShop(slug: string) {
   revalidatePath("/admin");
 }
 
-async function saveSocialLinks(formData: FormData) {
-  "use server";
+async function AdminContent() {
   await requireAdmin();
-  const whatsapp = String(formData.get("whatsapp") ?? "").trim();
-  const instagram = String(formData.get("instagram") ?? "").trim();
-  const wa = socialLink(whatsapp, "whatsapp");
-  const ig = socialLink(instagram, "instagram");
-  if ((whatsapp && !wa) || (instagram && !ig)) redirect("/admin?social=invalid#social-settings");
-  await SiteSettingsModel.updateOne({ _id: "public-social" }, { $set: { whatsapp: wa ?? "", instagram: ig ?? "" } }, { upsert: true });
-  revalidatePath("/");
-  revalidatePath("/admin");
-  redirect("/admin?social=saved#social-settings");
-}
-
-type AdminProps = { searchParams: Promise<{ social?: string }> };
-
-async function AdminContent({ searchParams }: AdminProps) {
-  await requireAdmin();
-  const socialStatus = (await searchParams).social;
-  const social = await getSocialLinks();
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const pricedModel = process.env.GROQ_PRICED_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -250,22 +231,6 @@ async function AdminContent({ searchParams }: AdminProps) {
           ))}
           {!pendingShops && <p className="text-sm text-slate-400">No pending business requests.</p>}
         </section>
-        <section id="social-settings" className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-          <h2 className="text-xl font-semibold">Website social links</h2>
-          <p className="text-sm text-slate-400">Set the official ReviewAI pages displayed on your homepage.</p>
-          {socialStatus === "saved" && <p role="status" className="text-sm text-emerald-400">Social links saved.</p>}
-          {socialStatus === "invalid" && <p role="alert" className="text-sm text-red-400">Enter valid HTTPS Instagram profile and WhatsApp channel links, or leave a field blank.</p>}
-          <form action={saveSocialLinks} className="space-y-3">
-            <label className="block text-sm text-slate-300">Instagram profile URL
-              <input name="instagram" type="url" defaultValue={social.instagram} maxLength={2048} placeholder="https://www.instagram.com/yourprofile/" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
-            </label>
-            <label className="block text-sm text-slate-300">WhatsApp channel URL
-              <input name="whatsapp" type="url" defaultValue={social.whatsapp} maxLength={2048} placeholder="https://whatsapp.com/channel/..." className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
-            </label>
-            <button className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold">Save social links</button>
-            <Link href="/#social" className="ml-4 text-sm text-indigo-400">View on homepage</Link>
-          </form>
-        </section>
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <p className="text-sm text-slate-400">Estimated AI expense · tracked lifetime</p>
           <p className="mt-2 text-3xl font-bold">{totalCost}</p>
@@ -401,6 +366,6 @@ async function AdminContent({ searchParams }: AdminProps) {
   );
 }
 
-export default function AdminPage(props: AdminProps) {
-  return <Suspense fallback={<p className="p-8">Loading admin dashboard...</p>}><AdminContent {...props} /></Suspense>;
+export default function AdminPage() {
+  return <Suspense fallback={<p className="p-8">Loading admin dashboard...</p>}><AdminContent /></Suspense>;
 }

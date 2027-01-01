@@ -5,6 +5,7 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { socialLink } from "@/lib/social-link";
 
 import {
   Star,
@@ -112,6 +113,13 @@ const updateSchema = z.object({
     .max(2048)
     .refine(isValidGoogleReviewUrl),
 
+  instagramUrl: z.string().trim().max(2048)
+    .refine(value => !value || Boolean(socialLink(value, "instagram")), { message: "Enter a valid Instagram profile URL." })
+    .transform(value => socialLink(value, "instagram") ?? ""),
+  whatsappChannelUrl: z.string().trim().max(2048)
+    .refine(value => !value || Boolean(socialLink(value, "whatsapp")), { message: "Enter a valid WhatsApp channel URL." })
+    .transform(value => socialLink(value, "whatsapp") ?? ""),
+
 });
 
 
@@ -190,6 +198,8 @@ async function updateBusiness(
     website: formData.get("website"),
 
     googleReviewUrl: formData.get("googleReviewUrl"),
+    instagramUrl: formData.get("instagramUrl") ?? "",
+    whatsappChannelUrl: formData.get("whatsappChannelUrl") ?? "",
 
   });
 
@@ -200,6 +210,10 @@ async function updateBusiness(
 
     if (field === "googleReviewUrl") {
       redirect(`${editUrl}?error=google-link`);
+    }
+
+    if (field === "instagramUrl" || field === "whatsappChannelUrl") {
+      redirect(`${editUrl}?error=social-link#social-links`);
     }
 
     if (field === "website") {
@@ -310,6 +324,10 @@ async function EditBusinessContent({
     case "google-link":
       errorMessage =
         "Enter a valid Google review link.";
+      break;
+
+    case "social-link":
+      errorMessage = "Enter a valid HTTPS Instagram profile or WhatsApp channel URL.";
       break;
 
     case "website":
@@ -685,6 +703,20 @@ async function EditBusinessContent({
 
             </div>
 
+
+
+            <div id="social-links" className="space-y-4">
+              <h2 className="text-lg font-semibold">Business Social Links (optional)</h2>
+              <p className="text-xs text-slate-400">Customers who scan your shop QR code can choose to follow your business on Instagram or WhatsApp. Following is never required to leave a review.</p>
+              <div>
+                <label htmlFor="instagramUrl" className={labelClass}>Instagram Profile URL</label>
+                <input id="instagramUrl" name="instagramUrl" type="url" maxLength={2048} defaultValue={business.instagramUrl ?? ""} placeholder="https://www.instagram.com/yourshop/" className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="whatsappChannelUrl" className={labelClass}>WhatsApp Channel URL</label>
+                <input id="whatsappChannelUrl" name="whatsappChannelUrl" type="url" maxLength={2048} defaultValue={business.whatsappChannelUrl ?? ""} placeholder="https://whatsapp.com/channel/..." className={inputClass} />
+              </div>
+            </div>
 
             {/* Permanent Business Identifier */}
 

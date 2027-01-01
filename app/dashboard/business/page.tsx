@@ -427,6 +427,12 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
+  <Link href={`/dashboard/business/${business._id.toString()}/edit#social-links`}
+    className="flex flex-col items-center gap-2 rounded-xl border border-pink-500/30 bg-pink-600/10 p-4 text-pink-400 hover:bg-pink-600/20">
+    <span className="text-xs font-medium">Social Links</span>
+    <span className="text-[10px]">{business.instagramUrl || business.whatsappChannelUrl ? "Manage Instagram / WhatsApp" : "Add Instagram / WhatsApp"}</span>
+  </Link>
+
   {business.isActive && !business.pendingApproval && (
     <>
       <Link
