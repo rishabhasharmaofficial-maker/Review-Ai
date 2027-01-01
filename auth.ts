@@ -7,6 +7,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import { allowRequest } from "@/lib/request-limit";
+import { adminMfaRequired, adminMfaConfig, matchingStep } from "@/lib/admin-mfa";
 
 // Login input validation
 const loginSchema = z.object({
@@ -21,6 +22,7 @@ const loginSchema = z.object({
     .string()
     .min(15)
     .refine((password) => !bcrypt.truncates(password)),
+  otp: z.string().regex(/^(?:\d{6})?$/).optional().default(""),
 });
 
 // NextAuth configuration
@@ -45,11 +47,16 @@ callbacks: {
   async jwt({ token, user }) {
     if (user) {
       token.sessionVersion = (user as { sessionVersion?: number }).sessionVersion ?? 0;
+      token.adminMfa = (user as { adminMfa?: string }).adminMfa;
     }
     if (!token.sub || !/^[a-f0-9]{24}$/i.test(token.sub)) return null;
     await connectDB();
-    const current = await User.findById(token.sub).select("sessionVersion isActive").lean();
+    const current = await User.findById(token.sub).select("sessionVersion isActive role email").lean();
     if (!current?.isActive || (current.sessionVersion ?? 0) !== (token.sessionVersion ?? 0)) return null;
+    if (current.role === "admin" && adminMfaRequired()) {
+      const config = adminMfaConfig(current.email);
+      if (!config || token.adminMfa !== config.marker) return null;
+    }
     return token;
   },
   async session({ session, token }) {
@@ -75,6 +82,7 @@ callbacks: {
           label: "Password",
           type: "password",
         },
+        otp: { label: "Authenticator code", type: "text" },
       },
 
       async authorize(credentials) {
@@ -91,12 +99,12 @@ callbacks: {
           return null;
         }
 
-        const { email, password } = validation.data;
+        const { email, password, otp } = validation.data;
 
         // Connect to MongoDB
         await connectDB();
 
-        if (process.env.NODE_ENV !== "development") {
+        if (process.env.NODE_ENV !== "development" || adminMfaRequired()) {
           if (!await allowRequest("login:global", 300, 15 * 60_000) ||
               !await allowRequest(`login:${email}`, 10, 15 * 60_000)) return null;
         }
@@ -120,6 +128,21 @@ callbacks: {
           return null;
         }
 
+        let adminMfa: string | undefined;
+        if (user.role === "admin" && adminMfaRequired()) {
+          const config = adminMfaConfig(user.email);
+          if (!config) return null;
+          const step = matchingStep(config.key, otp);
+          if (step === null) return null;
+          // A successfully used time step cannot be used again, even by a concurrent request.
+          const consumed = await User.updateOne({
+            _id: user._id, role: "admin", isActive: true,
+            $or: [{ adminTotpLastStep: { $exists: false } }, { adminTotpLastStep: { $lt: step } }],
+          }, { $set: { adminTotpLastStep: step } });
+          if (consumed.modifiedCount !== 1) return null;
+          adminMfa = config.marker;
+        }
+
         // Return safe authenticated user information
         return {
           id: user._id.toString(),
@@ -127,6 +150,7 @@ callbacks: {
           email: user.email,
           image: user.image || null,
           sessionVersion: user.sessionVersion ?? 0,
+          adminMfa,
         };
       },
     }),

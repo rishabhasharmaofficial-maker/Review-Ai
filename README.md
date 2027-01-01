@@ -45,7 +45,7 @@ Public launch still needs a security review, configured and tested email recover
 - Use HTTPS on the public domain and set AUTH_URL to that origin. Keep public registration closed until ready to onboard customers. Use a separate strong admin password.
 - Run npm audit --omit=dev and npm run build using the actual installed dependencies. Review advisories and upgrade affected packages deliberately; do not blindly force upgrades.
 - Enable hosting firewall/rate limiting for authentication and AI endpoints. Monitor 429s, error logs and actual provider billing. The request cap is not proof of a spending cap in rupees; configure a provider-side budget or quota where available.
-- Before public launch, add application admin MFA and email verification; test password recovery and session revocation, privacy disclosures and stronger CSP with browser testing.
+- Before public launch, configure and test application admin MFA (required for production) and add email verification; test password recovery and session revocation, privacy disclosures and stronger CSP with browser testing.
 
 ## Password recovery
 
@@ -66,3 +66,21 @@ The admin dashboard shows all pending requests at the top and refreshes every 30
 ## Shop social links
 
 Business owners can add their own Instagram profile and WhatsApp channel URLs in the new business request or Edit Business > Business Social Links. Existing shops can leave these fields empty. The My Businesses card links directly to these fields. Each approved active shop's public QR review page displays only its own configured follow buttons, which open in a new tab. The Google review link and AI writing remain independent; following is entirely optional. No global ReviewAI social links or pop-up are required. URLs are validated against HTTPS profile/channel paths and are not a verification of social account ownership. Previous global SiteSettings database records are left untouched and no longer read. No automatic following or follower tracking is included.
+
+## Admin authenticator setup (required before npm start)
+
+Production mode, including local npm start, now requires an authenticator code for the private admin account. Business users still sign in with their existing password. Only one admin email is supported by this environment-based configuration. Set these server-only values before restarting:
+
+```dotenv
+REVIEWAI_ADMIN_MFA_EMAIL=your_existing_private_admin_email
+REVIEWAI_ADMIN_TOTP_SECRET=your_generated_32_character_base32_secret
+REVIEWAI_ADMIN_MFA_REQUIRED=true
+```
+
+Generate a fresh 160-bit secret privately on your own computer with Node (do not send the output anywhere):
+
+```sh
+node -e "console.log(Array.from(require('node:crypto').randomBytes(32), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b & 31]).join(''))"
+```
+
+Use the same secret in .env.local and in a trusted authenticator app's manual account setup (time-based, SHA-1, 6 digits, 30 seconds). Use a unique account label ReviewAI Admin. Store an offline protected recovery copy; do not email or screenshot it. On the server use mode 0600 for .env.local. Keep the host clock synchronized. Existing admin sessions without MFA are rejected on subsequent authentication checks in production. One valid time step can be used only once; wait for a fresh code when testing. Secret/email changes invalidate old admin MFA sessions. If the phone is lost, verify ownership offline, replace the secret on the server, restart, and enroll a new authenticator. There is no public MFA reset or self-service admin password reset. Development mode may omit MFA only for local work; never expose a dev server. See DEPLOYMENT.md for VPS setup.

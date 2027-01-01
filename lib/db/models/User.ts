@@ -13,6 +13,7 @@ export interface IUser {
   passwordResetHash?: string;
   passwordResetExpiresAt?: Date;
   sessionVersion?: number;
+  adminTotpLastStep?: number;
   role: UserRole;
   image?: string;
   emailVerified: Date | null;
@@ -50,6 +51,7 @@ const UserSchema = new Schema<IUser>(
     passwordResetHash: { type: String, select: false, index: true, sparse: true },
     passwordResetExpiresAt: { type: Date, select: false },
     sessionVersion: { type: Number, default: 0, min: 0 },
+    adminTotpLastStep: { type: Number, select: false, min: 0 },
 
     role: {
       type: String,

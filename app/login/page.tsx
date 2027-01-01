@@ -25,6 +25,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -51,19 +52,21 @@ export default function LoginPage() {
       const result = await signIn("credentials", {
         email: email.trim().toLowerCase(),
         password,
+        otp,
         redirect: false,
        redirectTo: "/dashboard",
       });
 
       if (!result || result.error || !result.ok) {
         setError(
-          "Unable to sign in. Check your email and password or try again later."
+          "Unable to sign in. Check your email and password. Admins must enter a fresh authenticator code. Try again later if rate limited."
         );
         return;
       }
 
       setSuccess(true);
 setPassword("");
+setOtp("");
 
 window.location.assign("/dashboard");
 
@@ -259,6 +262,14 @@ window.location.assign("/dashboard");
 
                   </div>
 
+                </div>
+
+                <div>
+                  <label htmlFor="otp" className="mb-2 block text-sm font-medium">Authenticator code (admins only)</label>
+                  <input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                    value={otp} onChange={e => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
+                    placeholder="6-digit code" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-white" />
+                  <p className="mt-2 text-xs text-slate-400">Business owners can leave this empty.</p>
                 </div>
 
                 <Link href="/forgot-password" className="block text-right text-sm font-medium text-indigo-400 hover:text-indigo-300">
