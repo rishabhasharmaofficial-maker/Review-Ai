@@ -495,6 +495,11 @@ async function DashboardContent() {
 
             <footer className="pb-4 text-center text-xs text-slate-600">
               ReviewAI — AI Powered Review Management
+              <div className="mt-3 flex flex-wrap justify-center gap-4 text-indigo-400">
+                <Link href="/legal#privacy">Privacy Policy</Link>
+                <Link href="/legal#support">Contact &amp; Support</Link>
+                <Link href="/legal#deletion">Account &amp; Data Deletion</Link>
+              </div>
             </footer>
 
           </div>

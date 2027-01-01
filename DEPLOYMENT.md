@@ -36,6 +36,7 @@ REVIEWAI_ADMIN_MFA_REQUIRED=true
 RESEND_API_KEY=
 REVIEWAI_EMAIL_FROM=
 REVIEWAI_ADMIN_NOTIFICATION_EMAIL=
+REVIEWAI_SUPPORT_EMAIL=
 REVIEWAI_RECOVERY_DEBUG=false
 ```
 
@@ -122,3 +123,5 @@ References: https://www.mongodb.com/docs/atlas/backup-restore-cluster/ and https
 Test valid and invalid admin OTP, reused OTP rejection, normal business login, old admin session invalidation, password recovery with verified mail, new business approval, owner isolation, zero-credit behavior, AI charge and direct Google link, QR scans from a phone, social links, TLS, and backup restore. Keep signup closed until ready. Verify all exposed credentials were revoked. Review privacy/terms, email verification, abuse protection, dependency updates, and provider spending limits before a wider public launch. No setup here constitutes a full penetration test.
 
 Updates: test the new commit and build before switching production; take backups and retain the previous tested release for rollback. Restart with sudo systemctl restart reviewai only after a successful build. Never run a development server for public traffic.
+
+Before public launch, populate and test the public support mailbox, review the draft /legal policies with the actual operator details, and test the manual account deletion runbook in README.md using a disposable test account. Confirm retention and privacy processes and commercial purchase/refund terms before accepting payments.

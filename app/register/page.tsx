@@ -414,6 +414,10 @@ export default function RegisterPage() {
                   </div>
                 )}
 
+                <p className="text-xs leading-relaxed text-slate-400">
+                  By creating an account, you agree to the <Link href="/legal#terms" target="_blank" rel="noopener noreferrer" className="text-indigo-400 underline">Terms &amp; Conditions</Link> and acknowledge the <Link href="/legal#privacy" target="_blank" rel="noopener noreferrer" className="text-indigo-400 underline">Privacy Policy</Link>.
+                </p>
+
                 {/* Submit Button */}
                 <button
                   type="submit"

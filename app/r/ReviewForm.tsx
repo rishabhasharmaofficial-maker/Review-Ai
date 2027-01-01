@@ -430,6 +430,10 @@ export default function ReviewForm({
 
               </section>
 
+              <p className="text-xs leading-relaxed text-slate-400">
+                The optional AI writer sends your selected experience details to our AI provider to generate a draft. Avoid personal or sensitive information. Read our <Link href="/legal#privacy" target="_blank" rel="noopener noreferrer" className="text-indigo-400 underline">Privacy Policy</Link>. You can write a review directly on Google instead, when a Google link is available.
+              </p>
+
               {/* Generate Button */}
               <button
                 type="submit"
@@ -588,6 +592,11 @@ export default function ReviewForm({
 
               Your experience. Your words. Your choice.
 
+            </div>
+            <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs text-indigo-400">
+              <Link href="/legal#privacy">Privacy</Link>
+              <Link href="/legal#terms">Terms</Link>
+              <Link href="/legal#support">Support</Link>
             </div>
 
           </div>

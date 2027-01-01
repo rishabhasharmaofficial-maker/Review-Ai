@@ -243,6 +243,12 @@ export default function Home() {
           <Link href="/forgot-password" className="text-slate-300 hover:text-white">Forgot Password</Link>
           <Link href="/dashboard" className="text-slate-300 hover:text-white">Dashboard</Link>
         </div>
+        <div className="mb-4 flex flex-wrap justify-center gap-5">
+          <Link href="/legal#privacy" className="text-slate-300 hover:text-white">Privacy Policy</Link>
+          <Link href="/legal#terms" className="text-slate-300 hover:text-white">Terms &amp; Conditions</Link>
+          <Link href="/legal#support" className="text-slate-300 hover:text-white">Contact &amp; Support</Link>
+          <Link href="/legal#deletion" className="text-slate-300 hover:text-white">Account &amp; Data Deletion</Link>
+        </div>
         © ReviewAI. All rights reserved.
       </footer>
 
