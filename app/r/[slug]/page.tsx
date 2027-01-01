@@ -85,16 +85,16 @@ async function BusinessReviewContent({
 
 function LoadingReviewPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
 
       <div className="flex items-center gap-3">
 
         <Loader2
           size={25}
-          className="animate-spin text-indigo-400"
+          className="animate-spin text-teal-700"
         />
 
-        <p className="text-slate-400">
+        <p className="text-slate-600">
           Loading business review page...
         </p>
 

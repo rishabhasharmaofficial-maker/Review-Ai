@@ -191,139 +191,139 @@ async function AdminContent() {
   }).sort((a, b) => Number(b.pendingApproval) - Number(a.pendingApproval) || (b.usage?.credits || 0) - (a.usage?.credits || 0));
 
   return (
-    <main className="min-h-screen bg-[#0b0f1a] px-4 py-8 text-white sm:px-8">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <Link href="/" className="text-sm text-indigo-400 hover:text-indigo-300">ReviewAI · Home</Link>
-            <p className="mt-1 text-xs text-slate-400">Owner only</p>
+            <Link href="/" className="text-sm text-teal-700 hover:text-teal-800">ReviewAI · Home</Link>
+            <p className="mt-1 text-xs text-slate-600">Owner only</p>
             <h1 className="mt-2 text-3xl font-bold">Admin Dashboard</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <PendingNotice count={pendingShops} />
             <form action={logout}>
-              <button className="rounded-xl border border-slate-700 px-4 py-2 text-sm">Log out</button>
+              <button className="rounded-xl border border-slate-300 px-4 py-2 text-sm">Log out</button>
             </form>
           </div>
         </header>
-        <section id="pending-requests" className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
+        <section id="pending-requests" className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-300 bg-white p-5">
           <div>
             <h2 className="text-xl font-semibold">Business approval requests ({pendingShops})</h2>
-            <p className="mt-1 text-sm text-slate-400">Verify payment before approving. New requests appear while this page is open.</p>
+            <p className="mt-1 text-sm text-slate-600">Verify payment before approving. New requests appear while this page is open.</p>
           </div>
           {rows.filter(row => row.pendingApproval).map(row => (
-            <article key={row.slug} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 p-4">
+            <article key={row.slug} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 p-4">
               <div className="min-w-0">
                 <h3 className="break-words font-semibold">{row.name}</h3>
-                <p className="break-all text-sm text-slate-400">{row.owner}</p>
-                <p className="text-xs text-slate-400">{row.detail}</p>
-                {!row.ownerActive && <p className="text-xs text-amber-400">Owner account inactive or unavailable.</p>}
+                <p className="break-all text-sm text-slate-600">{row.owner}</p>
+                <p className="text-xs text-slate-600">{row.detail}</p>
+                {!row.ownerActive && <p className="text-xs text-amber-800">Owner account inactive or unavailable.</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 <form action={setShopActive.bind(null, row.slug, true, true)}>
-                  <button disabled={!row.ownerActive} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold disabled:opacity-50">Approve shop</button>
+                  <button disabled={!row.ownerActive} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold disabled:opacity-50 text-white">Approve shop</button>
                 </form>
                 <form action={rejectShop.bind(null, row.slug)}>
-                  <button className="rounded-lg border border-red-500/40 px-4 py-2 text-sm text-red-400">Reject request</button>
+                  <button className="rounded-lg border border-red-500/40 px-4 py-2 text-sm text-red-700">Reject request</button>
                 </form>
               </div>
             </article>
           ))}
-          {!pendingShops && <p className="text-sm text-slate-400">No pending business requests.</p>}
+          {!pendingShops && <p className="text-sm text-slate-600">No pending business requests.</p>}
         </section>
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-          <p className="text-sm text-slate-400">Estimated AI expense · tracked lifetime</p>
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-600">Estimated AI expense · tracked lifetime</p>
           <p className="mt-2 text-3xl font-bold">{totalCost}</p>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-slate-600">
             {pricingReady
               ? `${pricedCalls} of ${total("credits")} completed calls covered at configured rates for ${pricedModel}. Failed, pending, missing-token and other-model costs are excluded. This is not an invoice.`
               : "Configure GROQ_INPUT_INR_PER_MILLION and GROQ_OUTPUT_INR_PER_MILLION to enable estimates."}
           </p>
         </section>
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-          <p className="text-sm text-slate-400">Manually recorded credit payments</p>
-          <p className="mt-2 text-3xl font-bold text-emerald-400">{formatRevenue(totalRevenue)}</p>
-          <p className="mt-2 text-xs text-slate-400">Amounts entered by an admin during credit top-ups. Not a payment gateway, bank balance or complete accounting ledger.</p>
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-600">Manually recorded credit payments</p>
+          <p className="mt-2 text-3xl font-bold text-emerald-700">{formatRevenue(totalRevenue)}</p>
+          <p className="mt-2 text-xs text-slate-600">Amounts entered by an admin during credit top-ups. Not a payment gateway, bank balance or complete accounting ledger.</p>
         </section>
         <section className="space-y-4">
           <div>
             <h2 className="text-xl font-semibold">Shop Approvals &amp; Credit Management</h2>
-            <p className="mt-1 text-sm text-slate-400">Verify payment before approving a shop. Allocate credits separately after approval.</p>
+            <p className="mt-1 text-sm text-slate-600">Verify payment before approving a shop. Allocate credits separately after approval.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {rows.filter(row => !row.pendingApproval).map((row) => (
-              <article key={row.slug} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
+              <article key={row.slug} className="space-y-4 rounded-2xl border border-slate-300 bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="break-words font-semibold">{row.name}</h3>
-                    <p className="break-all text-xs text-slate-400">{row.owner}</p>
+                    <p className="break-all text-xs text-slate-600">{row.owner}</p>
                   </div>
-                  <span className={row.pendingApproval ? "text-sm text-amber-400" : row.status === "Active" ? "text-sm text-emerald-400" : "text-sm text-slate-400"}>{row.status}</span>
+                  <span className={row.pendingApproval ? "text-sm text-amber-800" : row.status === "Active" ? "text-sm text-emerald-700" : "text-sm text-slate-600"}>{row.status}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-slate-400">Credits remaining</p>
-                    <p className="text-2xl font-bold text-emerald-400">{row.remaining.toLocaleString("en-IN")}</p>
+                    <p className="text-xs text-slate-600">Credits remaining</p>
+                    <p className="text-2xl font-bold text-emerald-700">{row.remaining.toLocaleString("en-IN")}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-400">Credits spent</p>
+                    <p className="text-xs text-slate-600">Credits spent</p>
                     <p className="text-2xl font-bold">{row.spent.toLocaleString("en-IN")}</p>
                   </div>
                 </div>
-                <p className="text-sm text-slate-400">Estimated AI expense: <span className="font-semibold text-white">{formatCost(row.usage?.costInput ?? 0, row.usage?.costOutput ?? 0)}</span>{pricingReady && <span className="ml-2 text-xs">({row.usage?.pricedCalls ?? 0} of {row.usage?.credits ?? 0} completed calls)</span>}</p>
-                <p className="text-sm text-slate-400">Recorded payments: <span className="font-semibold text-emerald-400">{formatRevenue(row.revenuePaise)}</span></p>
+                <p className="text-sm text-slate-600">Estimated AI expense: <span className="font-semibold text-slate-900">{formatCost(row.usage?.costInput ?? 0, row.usage?.costOutput ?? 0)}</span>{pricingReady && <span className="ml-2 text-xs">({row.usage?.pricedCalls ?? 0} of {row.usage?.credits ?? 0} completed calls)</span>}</p>
+                <p className="text-sm text-slate-600">Recorded payments: <span className="font-semibold text-emerald-700">{formatRevenue(row.revenuePaise)}</span></p>
                 {!row.pendingApproval && !row.rejected && <form action={addCredits.bind(null, row.slug)} className="flex flex-wrap items-end gap-2">
-                  <label className="min-w-[100px] flex-1 text-xs text-slate-400">
+                  <label className="min-w-[100px] flex-1 text-xs text-slate-600">
                     Credits to add
                     <input name="credits" type="number" min={1} max={100000} step={1} required
-                      defaultValue={10} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
+                      defaultValue={10} className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900" />
                   </label>
-                  <label className="min-w-[120px] flex-1 text-xs text-slate-400">
+                  <label className="min-w-[120px] flex-1 text-xs text-slate-600">
                     Payment received (₹, optional)
                     <input name="paymentInr" type="number" min={0} max={9999999.99} step="0.01"
-                      placeholder="0.00" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
+                      placeholder="0.00" className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900" />
                   </label>
-                  <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500">Add Credits</button>
+                  <button type="submit" className="rounded-lg bg-teal-700 px-4 py-3 text-sm font-semibold hover:bg-teal-800 text-white">Add Credits</button>
                 </form>}
-                {row.pendingApproval && <p className="text-sm text-amber-400">Payment verification required. Review page and QR code are locked.</p>}
+                {row.pendingApproval && <p className="text-sm text-amber-800">Payment verification required. Review page and QR code are locked.</p>}
                 {!row.rejected && <form action={setShopActive.bind(null, row.slug, row.pendingApproval || !row.isActive, row.pendingApproval)}>
-                  <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive && !row.pendingApproval ? "border-red-500/40 text-red-400" : "border-emerald-500/40 text-emerald-400"}`}>
+                  <button type="submit" className={`w-full rounded-lg border px-3 py-2 text-sm ${row.isActive && !row.pendingApproval ? "border-red-500/40 text-red-700" : "border-emerald-500/40 text-emerald-700"}`}>
                     {row.pendingApproval ? "Approve shop" : row.isActive ? "Suspend shop" : "Reactivate shop"}
                   </button>
                 </form>}
                 {row.pendingApproval && (
                   <form action={rejectShop.bind(null, row.slug)}>
-                    <button type="submit" className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-400">Reject request</button>
+                    <button type="submit" className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-700">Reject request</button>
                   </form>
                 )}
-                {row.rejected && <p className="text-sm text-slate-400">Rejected. The owner can submit a new request.</p>}
-                {!row.ownerActive && <p className="text-xs text-amber-400">Shop owner account is unavailable or inactive.</p>}
+                {row.rejected && <p className="text-sm text-slate-600">Rejected. The owner can submit a new request.</p>}
+                {!row.ownerActive && <p className="text-xs text-amber-800">Shop owner account is unavailable or inactive.</p>}
                 {row.status === "Active" && (
                   <a href={`/r/${row.slug}`} target="_blank" rel="noopener noreferrer"
-                    className="inline-block text-sm text-indigo-400 underline">Open customer review page</a>
+                    className="inline-block text-sm text-teal-700 underline">Open customer review page</a>
                 )}
               </article>
             ))}
           </div>
-          {rows.length === 0 && <p className="rounded-xl border border-slate-800 p-4 text-sm text-slate-400">No registered shops yet. Register a business using a separate shop-owner account before adding credits.</p>}
+          {rows.length === 0 && <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-600">No registered shops yet. Register a business using a separate shop-owner account before adding credits.</p>}
         </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {cards.map(([label, value]) => (
-            <article key={label} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <p className="text-xs text-slate-400">{label}</p>
+            <article key={label} className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs text-slate-600">{label}</p>
               <p className="mt-2 text-2xl font-bold">{value.toLocaleString("en-IN")}</p>
             </article>
           ))}
         </section>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-600">
           Shops start with zero credits. One AI attempt uses one credit, reserved before calling the provider. Failed or interrupted provider calls are not automatically refunded. Spent credits count from the start of credit enforcement; completed calls include earlier tracked usage and admin demo calls. Token counts are not a billing statement.
           {total("missingUsage") > 0 && ` ${total("missingUsage")} completed requests have incomplete token data.`}
         </p>
         <section className="space-y-4">
           <h2 className="text-xl font-semibold">Shop usage</h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[1200px] text-left text-sm">
-              <thead className="bg-slate-900 text-slate-400">
+              <thead className="bg-white text-slate-600">
                 <tr>
                   {["Shop / owner", "Status", "Google link", "Credits remaining", "Credits spent", "Completed calls", "30-day calls", "Input tokens", "Output tokens", "Drafts", "Failed / pending", "Last request"].map((label) => (
                     <th key={label} scope="col" className="p-3 font-medium">{label}</th>
@@ -332,9 +332,9 @@ async function AdminContent() {
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.slug} className="border-t border-slate-800">
-                    <td className="p-3"><p className="font-semibold">{row.name}</p><p className="text-xs text-slate-400">{row.detail}</p><p className="text-xs text-slate-400">{row.owner}</p></td>
-                    <td className={`p-3 ${row.status === "Active" ? "text-emerald-400" : "text-slate-400"}`}>{row.status}</td>
+                  <tr key={row.slug} className="border-t border-slate-200">
+                    <td className="p-3"><p className="font-semibold">{row.name}</p><p className="text-xs text-slate-600">{row.detail}</p><p className="text-xs text-slate-600">{row.owner}</p></td>
+                    <td className={`p-3 ${row.status === "Active" ? "text-emerald-700" : "text-slate-600"}`}>{row.status}</td>
                     <td className="p-3">{row.google}</td>
                     <td className="p-3 font-semibold">{row.remaining.toLocaleString("en-IN")}</td>
                     <td className="p-3">{row.spent.toLocaleString("en-IN")}</td>
@@ -347,19 +347,19 @@ async function AdminContent() {
                     <td className="p-3">{row.usage?.lastActivity?.toISOString().slice(0, 10) || "—"}</td>
                   </tr>
                 ))}
-                {rows.length === 0 && <tr><td colSpan={12} className="p-6 text-center text-slate-400">No registered shops yet.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={12} className="p-6 text-center text-slate-600">No registered shops yet.</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="font-semibold">Demo and other unattributed usage</h2>
           {usage.filter((item) => !rows.some((row) => row.slug === item._id)).map((item) => (
-            <p key={item._id} className="mt-2 text-sm text-slate-300">
+            <p key={item._id} className="mt-2 text-sm text-slate-700">
               {item._id === "demo" ? "Demo" : item._id}: {item.credits} completed calls · {item.input + item.output} reported tokens · {item.failed} failed · {item.pending} pending
             </p>
           ))}
-          {!usage.some((item) => !rows.some((row) => row.slug === item._id)) && <p className="mt-2 text-sm text-slate-400">No usage yet.</p>}
+          {!usage.some((item) => !rows.some((row) => row.slug === item._id)) && <p className="mt-2 text-sm text-slate-600">No usage yet.</p>}
         </section>
       </div>
     </main>

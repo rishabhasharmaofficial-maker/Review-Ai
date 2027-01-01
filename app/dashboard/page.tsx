@@ -73,26 +73,26 @@ async function DashboardContent() {
     user.role !== "business"
   ) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] px-6 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-slate-900">
 
-        <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
+        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center">
 
           <ShieldCheck
             size={40}
-            className="mx-auto mb-4 text-red-400"
+            className="mx-auto mb-4 text-red-700"
           />
 
           <h1 className="text-2xl font-bold">
             Access unavailable
           </h1>
 
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-slate-600">
             Your account does not have access to
             the business dashboard.
           </p>
 
           <form action={logout}>
-            <button className="mt-6 rounded-xl bg-indigo-600 px-6 py-3">
+            <button className="mt-6 rounded-xl bg-teal-700 px-6 py-3 text-white">
               Sign Out
             </button>
           </form>
@@ -110,20 +110,20 @@ async function DashboardContent() {
     status: "completed", draftGenerated: true,
   });
   const statistics = [
-    { title: "Active Businesses", value: businesses.filter((business) => business.isActive && !business.pendingApproval).length, icon: Users, color: "text-indigo-400", background: "bg-indigo-500/10" },
-    { title: "AI Reviews Generated", value: drafts, icon: Sparkles, color: "text-purple-400", background: "bg-purple-500/10" },
-    { title: "AI Credits Remaining", value: businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0), icon: QrCode, color: "text-emerald-400", background: "bg-emerald-500/10" },
-    { title: "AI Credits Spent", value: businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0), icon: BarChart3, color: "text-blue-400", background: "bg-blue-500/10" },
+    { title: "Active Businesses", value: businesses.filter((business) => business.isActive && !business.pendingApproval).length, icon: Users, color: "text-teal-700", background: "bg-teal-50" },
+    { title: "AI Reviews Generated", value: drafts, icon: Sparkles, color: "text-blue-700", background: "bg-blue-500/10" },
+    { title: "AI Credits Remaining", value: businesses.reduce((sum, business) => sum + (business.aiCreditsRemaining ?? 0), 0), icon: QrCode, color: "text-emerald-700", background: "bg-emerald-500/10" },
+    { title: "AI Credits Spent", value: businesses.reduce((sum, business) => sum + (business.aiCreditsUsed ?? 0), 0), icon: BarChart3, color: "text-blue-700", background: "bg-blue-500/10" },
   ];
 
   return (
 
-    <main className="min-h-screen bg-[#0b0f1a] text-white">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
 
       <div className="flex min-h-screen">
 
         {/* Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-[#111827] p-5 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-5 lg:flex">
 
           {/* Logo */}
           <Link
@@ -131,20 +131,20 @@ async function DashboardContent() {
             className="mb-12 flex items-center gap-3"
           >
 
-            <div className="rounded-xl bg-indigo-600 p-3">
+            <div className="rounded-xl bg-teal-700 p-3 text-white">
               <Star size={23} fill="white" />
             </div>
 
             <span className="text-2xl font-bold">
               Review
-              <span className="text-indigo-400">
+              <span className="text-teal-700">
                 AI
               </span>
             </span>
 
           </Link>
 
-          <p className="mb-4 text-xs font-semibold tracking-wider text-slate-500">
+          <p className="mb-4 text-xs font-semibold tracking-wider text-slate-600">
             WORKSPACE
           </p>
 
@@ -154,7 +154,7 @@ async function DashboardContent() {
 
   <Link
     href="/dashboard"
-    className="flex items-center gap-3 rounded-xl bg-indigo-600/20 px-4 py-3 text-sm font-medium text-indigo-300"
+    className="flex items-center gap-3 rounded-xl bg-teal-100 px-4 py-3 text-sm font-medium text-teal-800"
   >
     <LayoutDashboard size={20} />
     Overview
@@ -162,23 +162,23 @@ async function DashboardContent() {
 
   <Link
     href="/dashboard/business"
-    className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white"
+    className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
   >
     <Store size={20} />
     My Business
   </Link>
 
-  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 hover:bg-slate-800">
+  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 hover:bg-slate-100">
     <QrCode size={20} />
     QR Codes
   </Link>
 
-  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">
+  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900">
     <BarChart3 size={20} />
     Reviews &amp; Analytics
   </Link>
 
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
+  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600">
     <Settings size={20} />
     Settings
     <span className="ml-auto text-xs">Soon</span>
@@ -188,13 +188,13 @@ async function DashboardContent() {
 
 
           {/* Sidebar Footer */}
-          <div className="mt-auto border-t border-slate-800 pt-6">
+          <div className="mt-auto border-t border-slate-200 pt-6">
 
             <div className="mb-5 flex items-center gap-3">
 
               <UserCircle
                 size={38}
-                className="shrink-0 text-indigo-400"
+                className="shrink-0 text-teal-700"
               />
 
               <div className="min-w-0">
@@ -203,7 +203,7 @@ async function DashboardContent() {
                   {user.name}
                 </p>
 
-                <p className="truncate text-xs text-slate-500">
+                <p className="truncate text-xs text-slate-600">
                   Business Owner
                 </p>
 
@@ -215,7 +215,7 @@ async function DashboardContent() {
 
               <button
                 type="submit"
-                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-400 transition hover:bg-red-500/10"
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-700 transition hover:bg-red-500/10"
               >
 
                 <LogOut size={19} />
@@ -233,16 +233,16 @@ async function DashboardContent() {
         <div className="min-w-0 flex-1">
 
           {/* Top Header */}
-          <header className="flex items-center justify-between border-b border-slate-800 bg-[#111827] px-5 py-5 sm:px-8">
+          <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-5 sm:px-8">
 
             <div>
 
-              <Link href="/" className="mb-2 inline-block text-xs text-indigo-400 hover:text-indigo-300 lg:hidden">← Home</Link>
+              <Link href="/" className="mb-2 inline-block text-xs text-teal-700 hover:text-teal-800 lg:hidden">← Home</Link>
               <h2 className="text-xl font-bold">
                 Dashboard
               </h2>
 
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-600">
                 Manage your business reputation
               </p>
 
@@ -250,7 +250,7 @@ async function DashboardContent() {
 
             <div className="flex items-center gap-3">
 
-              <span className="hidden rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-400 sm:inline-flex">
+              <span className="hidden rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-700 sm:inline-flex">
                 Account Active
               </span>
 
@@ -259,7 +259,7 @@ async function DashboardContent() {
                 <button
                   type="submit"
                   aria-label="Sign out"
-                  className="rounded-xl border border-slate-700 p-3 text-slate-400 hover:text-red-400"
+                  className="rounded-xl border border-slate-300 p-3 text-slate-600 hover:text-red-700"
                 >
                   <LogOut size={19} />
                 </button>
@@ -274,9 +274,9 @@ async function DashboardContent() {
           <div className="mx-auto max-w-7xl space-y-8 p-5 sm:p-8">
 
             {/* Welcome Section */}
-            <section className="rounded-3xl border border-indigo-500/20 bg-linear-to-br from-indigo-950 to-slate-900 p-7 sm:p-9">
+            <section className="rounded-3xl border border-teal-200 bg-linear-to-br from-teal-50 to-white p-7 sm:p-9">
 
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-300">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-4 py-2 text-xs text-teal-800">
 
                 <Sparkles size={15} />
                 Welcome to ReviewAI
@@ -285,11 +285,11 @@ async function DashboardContent() {
 
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
 
-                Hello, {user.name}! 👋
+                Welcome, {user.name}
 
               </h1>
 
-              <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
+              <p className="mt-4 max-w-2xl leading-relaxed text-slate-600">
 
                 Your business reputation workspace
                 is ready. Set up your business to
@@ -301,7 +301,7 @@ async function DashboardContent() {
 
               <Link
                 href="/dashboard/business"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold hover:bg-indigo-500"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold hover:bg-teal-800 text-white"
               >
 
                 Open My Businesses
@@ -328,7 +328,7 @@ async function DashboardContent() {
 
                     <div
                       key={stat.title}
-                      className="rounded-2xl border border-slate-800 bg-[#111827] p-5"
+                      className="rounded-2xl border border-slate-200 bg-white p-5"
                     >
 
                       <div
@@ -339,7 +339,7 @@ async function DashboardContent() {
 
                       </div>
 
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-slate-600">
                         {stat.title}
                       </p>
 
@@ -347,7 +347,7 @@ async function DashboardContent() {
                         {stat.value}
                       </p>
 
-                      <p className="mt-3 text-xs text-slate-500">
+                      <p className="mt-3 text-xs text-slate-600">
                         Recorded in ReviewAI
                       </p>
 
@@ -363,18 +363,18 @@ async function DashboardContent() {
             {/* Business Setup */}
             <section className="grid gap-6 xl:grid-cols-2">
 
-              <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
 
                 <Store
                   size={30}
-                  className="mb-5 text-indigo-400"
+                  className="mb-5 text-teal-700"
                 />
 
                 <h2 className="text-xl font-bold">
                   Set Up Your Business
                 </h2>
 
-                <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
 
                   Add your business information,
                   Google review link and store
@@ -382,11 +382,11 @@ async function DashboardContent() {
 
                 </p>
 
-                <div className="mt-5 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-500">
+                <div className="mt-5 text-sm text-slate-600">
 
                   <Link
   href="/dashboard/business"
-  className="mt-5 inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500"
+  className="inline-flex items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-800"
 >
   Manage My Businesses
 </Link>
@@ -395,27 +395,27 @@ async function DashboardContent() {
 
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
 
                 <Smartphone
                   size={30}
-                  className="mb-5 text-purple-400"
+                  className="mb-5 text-blue-700"
                 />
 
                 <h2 className="text-xl font-bold">
                   QR Codes
                 </h2>
 
-                <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
 
                   Create unique customer feedback
                   links for your business locations.
 
                 </p>
 
-                <div className="mt-5 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-500">
+                <div className="mt-5 rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-600">
 
-                  <Link href="/dashboard/business" className="text-indigo-400 underline">Manage QR codes</Link>
+                  <Link href="/dashboard/business" className="text-teal-700 underline">Manage QR codes</Link>
 
                 </div>
 
@@ -424,13 +424,13 @@ async function DashboardContent() {
             </section>
 
             {/* Real Account Details */}
-            <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6">
 
               <div className="mb-6 flex items-center gap-3">
 
                 <ShieldCheck
                   size={24}
-                  className="text-emerald-400"
+                  className="text-emerald-700"
                 />
 
                 <h2 className="text-xl font-bold">
@@ -443,7 +443,7 @@ async function DashboardContent() {
 
                 <div>
 
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-600">
                     Full Name
                   </p>
 
@@ -455,7 +455,7 @@ async function DashboardContent() {
 
                 <div>
 
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-600">
                     Email Address
                   </p>
 
@@ -467,11 +467,11 @@ async function DashboardContent() {
 
                 <div>
 
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-600">
                     Account Role
                   </p>
 
-                  <p className="mt-2 font-medium text-indigo-400">
+                  <p className="mt-2 font-medium text-teal-700">
                     Business Owner
                   </p>
 
@@ -479,11 +479,11 @@ async function DashboardContent() {
 
                 <div>
 
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-600">
                     Account Status
                   </p>
 
-                  <p className="mt-2 font-medium text-emerald-400">
+                  <p className="mt-2 font-medium text-emerald-700">
                     Active
                   </p>
 
@@ -495,7 +495,7 @@ async function DashboardContent() {
 
             <footer className="pb-4 text-center text-xs text-slate-600">
               ReviewAI — AI Powered Review Management
-              <div className="mt-3 flex flex-wrap justify-center gap-4 text-indigo-400">
+              <div className="mt-3 flex flex-wrap justify-center gap-4 text-teal-700">
                 <Link href="/legal#privacy">Privacy Policy</Link>
                 <Link href="/legal#support">Contact &amp; Support</Link>
                 <Link href="/legal#deletion">Account &amp; Data Deletion</Link>
@@ -517,16 +517,16 @@ async function DashboardContent() {
 function DashboardLoading() {
   return (
 
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
 
       <div className="text-center">
 
         <Loader2
           size={36}
-          className="mx-auto mb-4 animate-spin text-indigo-400"
+          className="mx-auto mb-4 animate-spin text-teal-700"
         />
 
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-600">
           Loading your dashboard...
         </p>
 
