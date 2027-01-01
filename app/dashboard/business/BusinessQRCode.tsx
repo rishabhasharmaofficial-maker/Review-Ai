@@ -27,14 +27,14 @@ export default function BusinessQRCode({ slug }: { slug: string }) {
         onClick={() =>
           setReviewUrl(reviewUrl ? "" : `${window.location.origin}/r/${slug}`)
         }
-        className="flex flex-col items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-600/10 p-4 text-indigo-400 transition hover:bg-indigo-600/20"
+        className="flex flex-col items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700 transition hover:bg-teal-100"
       >
         <QrCode size={21} />
         <span className="text-xs font-medium">QR Code</span>
       </button>
 
       {reviewUrl && (
-        <div className="col-span-2 order-last space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4 text-center">
+        <div className="col-span-2 order-last space-y-3 rounded-xl border border-slate-300 bg-white p-4 text-center">
           <QRCodeSVG
             ref={svgRef}
             value={reviewUrl}
@@ -44,14 +44,14 @@ export default function BusinessQRCode({ slug }: { slug: string }) {
             className="mx-auto h-auto max-w-full"
             title="Customer review QR code"
           />
-          <p className="break-all text-xs text-slate-400">{reviewUrl}</p>
+          <p className="break-all text-xs text-slate-600">{reviewUrl}</p>
           {(reviewUrl.startsWith("http://localhost:") || reviewUrl.startsWith("http://127.0.0.1:")) && (
-            <p className="text-xs text-amber-400">Local QR codes only work on this computer. Use your public app URL for customer phones.</p>
+            <p className="text-xs text-amber-800">Local QR codes only work on this computer. Use your public app URL for customer phones.</p>
           )}
           <button
             type="button"
             onClick={downloadQR}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold hover:bg-indigo-500"
+            className="w-full rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold hover:bg-teal-800 text-white"
           >
             Download QR Code (SVG)
           </button>

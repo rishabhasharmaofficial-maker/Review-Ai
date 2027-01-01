@@ -21,5 +21,5 @@ export default function FeedbackExport({ rows }: { rows: Row[] }) {
   }
 
   return <button type="button" onClick={download} disabled={!rows.length}
-    className="rounded-xl border border-indigo-500/40 px-4 py-2 text-sm text-indigo-300 disabled:opacity-50">Export displayed feedback (CSV)</button>;
+    className="rounded-xl border border-indigo-500/40 px-4 py-2 text-sm text-teal-800 disabled:opacity-50">Export displayed feedback (CSV)</button>;
 }
