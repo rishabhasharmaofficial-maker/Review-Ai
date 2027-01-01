@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Loader2,
   Pencil,
-  QrCode,
   BarChart3,
   ExternalLink,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
 import Business from "@/lib/db/models/Business";
+import BusinessQRCode from "./BusinessQRCode";
 
 async function MyBusinessesContent() {
 
@@ -60,9 +60,10 @@ async function MyBusinessesContent() {
     .lean();
 
   const totalBusinesses = businesses.length;
+  const hasPendingRequest = businesses.some((business) => business.pendingApproval === true);
 
   const activeBusinesses = businesses.filter(
-    (business) => business.isActive
+    (business) => business.isActive && !business.pendingApproval
   ).length;
 
   const connectedBusinesses = businesses.filter(
@@ -70,11 +71,11 @@ async function MyBusinessesContent() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#0b0f1a] text-white">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
 
       {/* Navigation Header */}
 
-      <header className="border-b border-slate-800 bg-[#111827]">
+      <header className="border-b border-slate-200 bg-white">
 
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
 
@@ -83,7 +84,7 @@ async function MyBusinessesContent() {
             className="flex items-center gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-white">
 
               <Star size={23} fill="white" />
 
@@ -91,7 +92,7 @@ async function MyBusinessesContent() {
 
             <span className="text-xl font-bold">
               Review
-              <span className="text-indigo-400">
+              <span className="text-teal-700">
                 AI
               </span>
             </span>
@@ -100,7 +101,7 @@ async function MyBusinessesContent() {
 
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+            className="flex items-center gap-2 text-sm text-slate-600 transition hover:text-slate-900"
           >
 
             <ArrowLeft size={18} />
@@ -125,22 +126,22 @@ async function MyBusinessesContent() {
               My Businesses
             </h1>
 
-            <p className="mt-2 text-sm text-slate-400">
-              Manage your registered businesses.
+            <p className="mt-2 text-sm text-slate-600">
+              Manage your approved businesses and pending requests.
             </p>
 
           </div>
 
-          <Link
+          {hasPendingRequest ? <span className="rounded-xl border border-amber-500/30 px-5 py-3 text-sm text-amber-800">Request awaiting approval</span> : <Link
             href="/dashboard/business/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold transition hover:bg-indigo-500"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 text-sm font-semibold transition hover:bg-teal-800 text-white"
           >
 
             <Plus size={20} />
 
-            Add Business
+            Request New Business
 
-          </Link>
+          </Link>}
 
         </div>
 
@@ -148,14 +149,14 @@ async function MyBusinessesContent() {
 
         <section className="mb-9 grid gap-4 sm:grid-cols-3">
 
-          <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
 
             <Store
               size={26}
-              className="mb-4 text-indigo-400"
+              className="mb-4 text-teal-700"
             />
 
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-600">
               Total Businesses
             </p>
 
@@ -165,14 +166,14 @@ async function MyBusinessesContent() {
 
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
 
             <CheckCircle2
               size={26}
-              className="mb-4 text-emerald-400"
+              className="mb-4 text-emerald-700"
             />
 
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-600">
               Active Businesses
             </p>
 
@@ -182,14 +183,14 @@ async function MyBusinessesContent() {
 
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
 
             <Link2
               size={26}
-              className="mb-4 text-blue-400"
+              className="mb-4 text-blue-700"
             />
 
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-600">
               Google Review Links Added
             </p>
 
@@ -211,30 +212,29 @@ async function MyBusinessesContent() {
 
           /* Empty State */
 
-          <section className="rounded-3xl border border-dashed border-slate-700 bg-[#111827] p-12 text-center">
+          <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
 
             <Store
               size={48}
-              className="mx-auto mb-5 text-indigo-400"
+              className="mx-auto mb-5 text-teal-700"
             />
 
             <h3 className="text-2xl font-bold">
               No Businesses Yet
             </h3>
 
-            <p className="mx-auto mt-3 max-w-md text-sm text-slate-400">
-              Register your first business to
-              start setting up customer reviews.
+            <p className="mx-auto mt-3 max-w-md text-sm text-slate-600">
+              Request your first business. Your review page and QR code unlock after admin approval.
             </p>
 
             <Link
               href="/dashboard/business/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold transition hover:bg-indigo-500"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-6 py-3 font-semibold transition hover:bg-teal-800 text-white"
             >
 
               <Plus size={20} />
 
-              Register Business
+              Request Business
 
             </Link>
 
@@ -258,18 +258,18 @@ async function MyBusinessesContent() {
 
                 <article
                   key={business._id.toString()}
-                  className="rounded-3xl border border-slate-800 bg-[#111827] p-6 transition hover:border-slate-700"
+                  className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-slate-300"
                 >
 
                   {/* Business Header */}
 
                   <div className="flex items-start gap-4">
 
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-600/20">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-100">
 
                       <Store
                         size={28}
-                        className="text-indigo-400"
+                        className="text-teal-700"
                       />
 
                     </div>
@@ -282,7 +282,7 @@ async function MyBusinessesContent() {
 
                       </h3>
 
-                      <p className="mt-1 text-sm text-indigo-400">
+                      <p className="mt-1 text-sm text-teal-700">
 
                         {business.category}
 
@@ -292,15 +292,15 @@ async function MyBusinessesContent() {
 
                     <span
                       className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                        business.isActive
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : "bg-slate-700 text-slate-400"
+                        business.pendingApproval
+                          ? "bg-amber-500/10 text-amber-800"
+                          : business.isActive
+                          ? "bg-emerald-500/10 text-emerald-700"
+                          : "bg-slate-200 text-slate-600"
                       }`}
                     >
 
-                      {business.isActive
-                        ? "Active"
-                        : "Inactive"}
+                      {business.pendingApproval ? "Pending approval" : business.approvalRejected ? "Rejected" : business.isActive ? "Active" : "Suspended"}
 
                     </span>
 
@@ -308,7 +308,7 @@ async function MyBusinessesContent() {
 
                   {business.description && (
 
-                    <p className="mt-5 break-words text-sm leading-relaxed text-slate-400">
+                    <p className="mt-5 break-words text-sm leading-relaxed text-slate-600">
 
                       {business.description}
 
@@ -316,7 +316,7 @@ async function MyBusinessesContent() {
 
                   )}
 
-                  <div className="my-5 border-t border-slate-800" />
+                  <div className="my-5 border-t border-slate-200" />
 
                   {/* Business Details */}
 
@@ -326,10 +326,10 @@ async function MyBusinessesContent() {
 
                       <MapPin
                         size={18}
-                        className="shrink-0 text-slate-500"
+                        className="shrink-0 text-slate-600"
                       />
 
-                      <span className="break-words text-slate-300">
+                      <span className="break-words text-slate-700">
 
                         {location ||
                           "Location not added"}
@@ -342,10 +342,10 @@ async function MyBusinessesContent() {
 
                       <Phone
                         size={18}
-                        className="shrink-0 text-slate-500"
+                        className="shrink-0 text-slate-600"
                       />
 
-                      <span className="text-slate-300">
+                      <span className="text-slate-700">
 
                         {business.phone ||
                           "Phone number not added"}
@@ -358,14 +358,14 @@ async function MyBusinessesContent() {
 
                       <Link2
                         size={18}
-                        className="shrink-0 text-slate-500"
+                        className="shrink-0 text-slate-600"
                       />
 
                       <span
                         className={
                           business.googleReviewUrl
-                            ? "text-emerald-400"
-                            : "text-amber-400"
+                            ? "text-emerald-700"
+                            : "text-amber-800"
                         }
                       >
 
@@ -379,17 +379,28 @@ async function MyBusinessesContent() {
 
                   </div>
 
+                  <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4">
+                    <div>
+                      <p className="text-xs text-slate-600">Credits remaining</p>
+                      <p className="mt-1 text-xl font-bold text-emerald-700">{business.aiCreditsRemaining ?? 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-600">Credits spent</p>
+                      <p className="mt-1 text-xl font-bold">{business.aiCreditsUsed ?? 0}</p>
+                    </div>
+                  </div>
+
                   {/* Unique Identifier */}
 
-                  <div className="my-5 rounded-xl border border-slate-800 bg-[#080e1a] p-4">
+                  <div className="my-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
 
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600">
 
                       Unique Business Identifier
 
                     </p>
 
-                    <p className="mt-2 break-all text-sm text-slate-300">
+                    <p className="mt-2 break-all text-sm text-slate-700">
 
                       {business.slug}
 
@@ -397,14 +408,17 @@ async function MyBusinessesContent() {
 
                   </div>
 
-                  {/* Upcoming Business Controls */}
+                  {business.pendingApproval && <p className="my-4 rounded-xl border border-amber-500/20 p-3 text-sm text-amber-800">Awaiting payment verification and admin approval. QR codes and AI reviews are locked.</p>}
+                  {business.approvalRejected && <p className="my-4 rounded-xl border border-red-500/20 p-3 text-sm text-red-700">Request rejected. Contact ReviewAI or submit a new business request.</p>}
+
+                  {/* Business Controls */}
 
                   
 <div className="grid grid-cols-2 gap-3">
 
   <Link
     href={`/dashboard/business/${business._id.toString()}/edit`}
-    className="flex flex-col items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-600/10 p-4 text-indigo-400 transition hover:bg-indigo-600/20"
+    className="flex flex-col items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700 transition hover:bg-teal-100"
   >
     <Pencil size={21} />
 
@@ -413,40 +427,34 @@ async function MyBusinessesContent() {
     </span>
   </Link>
 
-  {[
-    {
-      label: "Review Page",
-      icon: ExternalLink,
-    },
-    {
-      label: "QR Code",
-      icon: QrCode,
-    },
-    {
-      label: "Analytics",
-      icon: BarChart3,
-    },
-  ].map((item) => (
+  <Link href={`/dashboard/business/${business._id.toString()}/edit#social-links`}
+    className="flex flex-col items-center gap-2 rounded-xl border border-pink-500/30 bg-pink-600/10 p-4 text-pink-700 hover:bg-pink-600/20">
+    <span className="text-xs font-medium">Social Links</span>
+    <span className="text-[10px]">{business.instagramUrl || business.whatsappChannelUrl ? "Manage Instagram / WhatsApp" : "Add Instagram / WhatsApp"}</span>
+  </Link>
 
-    <button
-      key={item.label}
-      type="button"
-      disabled
-      className="flex cursor-not-allowed flex-col items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-slate-500"
-    >
-      <item.icon size={21} />
+  {business.isActive && !business.pendingApproval && (
+    <>
+      <Link
+        href={`/r/${business.slug}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex flex-col items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700 transition hover:bg-teal-100"
+      >
+        <ExternalLink size={21} />
+        <span className="text-xs font-medium">Review Page</span>
+      </Link>
+      <BusinessQRCode slug={business.slug} />
+    </>
+  )}
 
-      <span className="text-xs font-medium">
-        {item.label}
-      </span>
-
-      <span className="text-[10px]">
-        Coming Soon
-      </span>
-
-    </button>
-
-  ))}
+  {!business.pendingApproval && !business.approvalRejected && (
+    <Link href={`/dashboard/business/${business._id.toString()}/analytics`}
+      className="flex flex-col items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700 transition hover:bg-teal-100">
+      <BarChart3 size={21} />
+      <span className="text-xs font-medium">Reviews &amp; Analytics</span>
+    </Link>
+  )}
 
 </div>
 
@@ -475,16 +483,16 @@ async function MyBusinessesContent() {
 
 function LoadingBusinesses() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
 
       <div className="flex items-center gap-3">
 
         <Loader2
           size={25}
-          className="animate-spin text-indigo-400"
+          className="animate-spin text-teal-700"
         />
 
-        <p className="text-slate-400">
+        <p className="text-slate-600">
           Loading your businesses...
         </p>
 

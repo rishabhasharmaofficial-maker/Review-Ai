@@ -39,7 +39,7 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
 
   const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-950 py-3.5 pl-11 pr-12 text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20";
+    "w-full rounded-xl border border-slate-300 bg-slate-50 py-3.5 pl-11 pr-12 text-slate-900 outline-none transition placeholder:text-slate-600 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20";
 
   // Handle user registration
   const handleRegister = async (
@@ -119,7 +119,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0b0f1a] px-5 py-8 text-white">
+    <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-900">
 
       {/* Navbar */}
       <nav className="mx-auto flex max-w-6xl items-center justify-between">
@@ -128,19 +128,19 @@ export default function RegisterPage() {
           href="/"
           className="flex items-center gap-3"
         >
-          <div className="rounded-xl bg-indigo-600 p-3">
+          <div className="rounded-xl bg-teal-700 p-3 text-white">
             <Star size={24} fill="white" />
           </div>
 
           <span className="text-2xl font-bold">
             Review
-            <span className="text-indigo-400">AI</span>
+            <span className="text-teal-700">AI</span>
           </span>
         </Link>
 
         <Link
           href="/"
-          className="flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+          className="flex items-center gap-2 text-sm text-slate-600 transition hover:text-slate-900"
         >
           <ArrowLeft size={17} />
           Back to Home
@@ -151,12 +151,12 @@ export default function RegisterPage() {
       {/* Registration Container */}
       <div className="mx-auto mt-12 max-w-md">
 
-        <div className="rounded-3xl border border-slate-800 bg-[#111827] p-6 shadow-2xl sm:p-9">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg sm:p-9">
 
           {/* Header */}
           <div className="mb-8 text-center">
 
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-700 text-white">
               <UserPlus size={30} />
             </div>
 
@@ -164,7 +164,7 @@ export default function RegisterPage() {
               Create your account
             </h1>
 
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
               Start growing your business with ReviewAI.
             </p>
 
@@ -180,24 +180,23 @@ export default function RegisterPage() {
 
               <CheckCircle2
                 size={48}
-                className="mx-auto text-emerald-400"
+                className="mx-auto text-emerald-700"
               />
 
-              <h2 className="text-xl font-bold text-emerald-400">
+              <h2 className="text-xl font-bold text-emerald-700">
                 Account created successfully!
               </h2>
 
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-700">
                 Your ReviewAI account has been registered.
-                Sign-in functionality is coming in the next
-                development step.
+                Sign in to create your business.
               </p>
 
               <Link
-                href="/"
-                className="block rounded-xl bg-indigo-600 px-5 py-3 font-semibold hover:bg-indigo-500"
+                href="/login"
+                className="block rounded-xl bg-teal-700 px-5 py-3 font-semibold hover:bg-teal-800 text-white"
               >
-                Back to Home
+                Sign In
               </Link>
 
             </div>
@@ -224,7 +223,7 @@ export default function RegisterPage() {
 
                     <User
                       size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600"
                     />
 
                     <input
@@ -259,7 +258,7 @@ export default function RegisterPage() {
 
                     <Mail
                       size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600"
                     />
 
                     <input
@@ -294,7 +293,7 @@ export default function RegisterPage() {
 
                     <Lock
                       size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600"
                     />
 
                     <input
@@ -323,7 +322,7 @@ export default function RegisterPage() {
                       onClick={() =>
                         setShowPassword(!showPassword)
                       }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-900"
                     >
                       {showPassword ? (
                         <EyeOff size={19} />
@@ -334,7 +333,7 @@ export default function RegisterPage() {
 
                   </div>
 
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-slate-600">
                     Minimum 15 characters.
                     Maximum 72 UTF-8 bytes.
                   </p>
@@ -355,7 +354,7 @@ export default function RegisterPage() {
 
                     <Lock
                       size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600"
                     />
 
                     <input
@@ -387,7 +386,7 @@ export default function RegisterPage() {
                           !showConfirmPassword
                         )
                       }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-900"
                     >
                       {showConfirmPassword ? (
                         <EyeOff size={19} />
@@ -404,7 +403,7 @@ export default function RegisterPage() {
                 {error && (
                   <div
                     role="alert"
-                    className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400"
+                    className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700"
                   >
                     <AlertCircle
                       size={19}
@@ -415,11 +414,15 @@ export default function RegisterPage() {
                   </div>
                 )}
 
+                <p className="text-xs leading-relaxed text-slate-600">
+                  By creating an account, you agree to the <Link href="/legal#terms" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline">Terms &amp; Conditions</Link> and acknowledge the <Link href="/legal#privacy" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline">Privacy Policy</Link>.
+                </p>
+
                 {/* Submit Button */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl bg-indigo-600 py-4 font-semibold transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-3 rounded-xl bg-teal-700 py-4 font-semibold transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60 text-white"
                 >
 
                   {loading ? (
@@ -445,12 +448,19 @@ export default function RegisterPage() {
 
           )}
 
+          {!success && (
+            <p className="mt-6 text-center text-sm text-slate-600">
+              Already have an account?{" "}
+              <Link href="/login" className="font-semibold text-teal-700 hover:text-teal-800">Sign In</Link>
+            </p>
+          )}
+
           {/* Security Footer */}
-          <div className="mt-8 flex items-center justify-center gap-2 border-t border-slate-800 pt-5 text-xs text-slate-400">
+          <div className="mt-8 flex items-center justify-center gap-2 border-t border-slate-200 pt-5 text-xs text-slate-600">
 
             <ShieldCheck
               size={17}
-              className="text-emerald-400"
+              className="text-emerald-700"
             />
 
             Passwords are securely hashed.
@@ -459,9 +469,9 @@ export default function RegisterPage() {
 
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 text-center text-xs text-slate-600">
           Powered by
-          <span className="ml-1 font-semibold text-white">
+          <span className="ml-1 font-semibold text-slate-900">
             ReviewAI
           </span>
         </p>

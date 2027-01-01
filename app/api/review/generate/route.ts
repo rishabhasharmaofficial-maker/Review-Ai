@@ -2,9 +2,17 @@
 import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { auth } from "@/auth";
+import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
+import { connectDB } from "@/lib/db/mongoose";
+import Business from "@/lib/db/models/Business";
+import User from "@/lib/db/models/User";
+import AIUsage from "@/lib/db/models/AIUsage";
 
 // Validate customer inputs
 const reviewSchema = z.object({
+  businessSlug: z.string().min(3).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   rating: z.number().int().min(1).max(5),
 
   tags: z.array(
@@ -48,12 +56,12 @@ export async function POST(request: Request) {
   try {
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json(
-        { error: "Groq API key is missing." },
+        { error: "AI service is temporarily unavailable." },
         { status: 500 }
       );
     }
 
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request);
 
     const validation = reviewSchema.safeParse(body);
 
@@ -66,6 +74,7 @@ export async function POST(request: Request) {
 
     
     const {
+      businessSlug,
       rating,
       tags,
       feedback,
@@ -81,6 +90,32 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    await connectDB();
+
+    let businessId: string | undefined;
+
+    if (businessSlug === "demo") {
+      const session = await auth();
+      const id = session?.user?.id;
+      const admin = id && /^[a-f0-9]{24}$/i.test(id) && await User.exists({
+        _id: id, role: "admin", isActive: true,
+      });
+      if (!admin) {
+        return NextResponse.json({ error: "Live AI demo is available to administrators only." }, { status: 403 });
+      }
+    } else {
+      const business = await Business.findOne({ slug: businessSlug, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true } })
+        .select("ownerId").lean();
+      const owner = business && await User.exists({
+        _id: business.ownerId, role: "business", isActive: true,
+      });
+
+      if (!business || !owner) {
+        return NextResponse.json({ error: "Business unavailable." }, { status: 404 });
+      }
+      businessId = business._id.toString();
     }
 
     // Initialize Groq AI
@@ -226,12 +261,61 @@ Rules:
       tone,
     });
 
-    // Generate AI-assisted review
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    const dailyLimit = Number(process.env.REVIEWAI_AI_DAILY_LIMIT ?? "1000");
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 0 || dailyLimit > 1000000) {
+      return NextResponse.json({ error: "AI service is temporarily unavailable." }, { status: 503 });
+    }
+    if (dailyLimit === 0) return NextResponse.json({ error: "AI generation is temporarily paused." }, { status: 503 });
+    if (businessId) {
+      const now = new Date();
+      const reservation = await Business.updateOne(
+        {
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
+          $or: [{ lastAIRequestAt: null }, { lastAIRequestAt: { $lte: new Date(now.getTime() - 5000) } }],
+        },
+        { $inc: { aiCreditsRemaining: -1, aiCreditsUsed: 1 }, $set: { lastAIRequestAt: now } }
+      );
+      if (reservation.modifiedCount !== 1) {
+        const hasCredits = await Business.exists({
+          _id: businessId, isActive: true, pendingApproval: { $ne: true }, approvalRejected: { $ne: true }, aiCreditsRemaining: { $gte: 1 },
+        });
+        return NextResponse.json(
+          { error: hasCredits ? "Please wait a few seconds before generating another review." : "This business has no AI credits available or is inactive." },
+          { status: hasCredits ? 429 : 402 }
+        );
+      }
+    }
+
+    const releaseCredit = async () => {
+      if (businessId) {
+        await Business.updateOne(
+          { _id: businessId },
+          { $inc: { aiCreditsRemaining: 1, aiCreditsUsed: -1 } }
+        );
+      }
+    };
+
+    const usage = await (async () => {
+      if (businessSlug === "demo" && !await allowRequest("ai:demo", 20, 60 * 60_000)) return null;
+      if (!await allowRequest("ai:global:daily", dailyLimit, 24 * 60 * 60_000)) return null;
+      return AIUsage.create({ businessSlug, model, status: "pending" });
+    })().catch(async (error: unknown) => {
+      await releaseCredit();
+      throw error;
+    });
+
+    if (!usage) {
+      await releaseCredit();
+      return NextResponse.json(
+        { error: "AI request limit reached. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const completion =
       await groq.chat.completions.create({
-        model:
-          process.env.GROQ_MODEL ||
-          "openai/gpt-oss-20b",
+        model,
 
         messages: [
           {
@@ -246,10 +330,23 @@ Rules:
 
         temperature: 0.4,
         max_completion_tokens: 1024,
+      }).catch(async (error: unknown) => {
+        await AIUsage.updateOne({ _id: usage._id }, { $set: { status: "failed" } });
+        throw error;
       });
 
     const review =
       completion.choices[0]?.message?.content?.trim();
+
+    await AIUsage.updateOne({ _id: usage._id }, {
+      $set: {
+        status: "completed",
+        draftGenerated: Boolean(review),
+        model: completion.model || model,
+        inputTokens: completion.usage?.prompt_tokens ?? null,
+        outputTokens: completion.usage?.completion_tokens ?? null,
+      },
+    });
 
     if (!review) {
       return NextResponse.json(

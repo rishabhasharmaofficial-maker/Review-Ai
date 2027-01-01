@@ -5,6 +5,7 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { socialLink } from "@/lib/social-link";
 
 import {
   Star,
@@ -112,6 +113,13 @@ const updateSchema = z.object({
     .max(2048)
     .refine(isValidGoogleReviewUrl),
 
+  instagramUrl: z.string().trim().max(2048)
+    .refine(value => !value || Boolean(socialLink(value, "instagram")), { message: "Enter a valid Instagram profile URL." })
+    .transform(value => socialLink(value, "instagram") ?? ""),
+  whatsappChannelUrl: z.string().trim().max(2048)
+    .refine(value => !value || Boolean(socialLink(value, "whatsapp")), { message: "Enter a valid WhatsApp channel URL." })
+    .transform(value => socialLink(value, "whatsapp") ?? ""),
+
 });
 
 
@@ -165,9 +173,7 @@ async function updateBusiness(
   const editUrl =
     `/dashboard/business/${id}/edit`;
 
-  // Keep business updates development-only
-  // until production security is implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== "development" && process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true") {
     redirect(`${editUrl}?error=disabled`);
   }
 
@@ -192,6 +198,8 @@ async function updateBusiness(
     website: formData.get("website"),
 
     googleReviewUrl: formData.get("googleReviewUrl"),
+    instagramUrl: formData.get("instagramUrl") ?? "",
+    whatsappChannelUrl: formData.get("whatsappChannelUrl") ?? "",
 
   });
 
@@ -202,6 +210,10 @@ async function updateBusiness(
 
     if (field === "googleReviewUrl") {
       redirect(`${editUrl}?error=google-link`);
+    }
+
+    if (field === "instagramUrl" || field === "whatsappChannelUrl") {
+      redirect(`${editUrl}?error=social-link#social-links`);
     }
 
     if (field === "website") {
@@ -300,10 +312,10 @@ async function EditBusinessContent({
     updateBusiness.bind(null, id);
 
   const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-[#080e1a] px-4 py-3.5 text-sm text-white outline-none transition focus:border-indigo-500";
+    "w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition focus:border-teal-600";
 
   const labelClass =
-    "mb-2 block text-sm font-medium text-slate-300";
+    "mb-2 block text-sm font-medium text-slate-700";
 
   let errorMessage = "";
 
@@ -312,6 +324,10 @@ async function EditBusinessContent({
     case "google-link":
       errorMessage =
         "Enter a valid Google review link.";
+      break;
+
+    case "social-link":
+      errorMessage = "Enter a valid HTTPS Instagram profile or WhatsApp channel URL.";
       break;
 
     case "website":
@@ -338,11 +354,11 @@ async function EditBusinessContent({
 
   return (
 
-    <main className="min-h-screen bg-[#0b0f1a] text-white">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
 
       {/* Header */}
 
-      <header className="border-b border-slate-800 bg-[#111827]">
+      <header className="border-b border-slate-200 bg-white">
 
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
 
@@ -351,7 +367,7 @@ async function EditBusinessContent({
             className="flex items-center gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-white">
 
               <Star size={23} fill="white" />
 
@@ -360,7 +376,7 @@ async function EditBusinessContent({
             <span className="text-xl font-bold">
 
               Review
-              <span className="text-indigo-400">
+              <span className="text-teal-700">
                 AI
               </span>
 
@@ -370,7 +386,7 @@ async function EditBusinessContent({
 
           <Link
             href="/dashboard/business"
-            className="flex items-center gap-2 text-sm text-slate-400 hover:text-white"
+            className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900"
           >
 
             <ArrowLeft size={18} />
@@ -386,13 +402,13 @@ async function EditBusinessContent({
 
       <div className="mx-auto max-w-3xl px-4 py-10">
 
-        <div className="overflow-hidden rounded-3xl border border-slate-800 bg-[#111827]">
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
 
           {/* Page Heading */}
 
-          <div className="border-b border-slate-800 bg-linear-to-b from-indigo-950 to-[#111827] p-8 text-center">
+          <div className="border-b border-slate-200 bg-linear-to-b from-teal-50 to-white p-8 text-center">
 
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-700 text-white">
 
               <Pencil size={30} />
 
@@ -404,7 +420,7 @@ async function EditBusinessContent({
 
             </h1>
 
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-slate-600">
 
               Update your business information.
 
@@ -424,7 +440,7 @@ async function EditBusinessContent({
 
               <Store
                 size={23}
-                className="text-indigo-400"
+                className="text-teal-700"
               />
 
               <h2 className="text-lg font-semibold">
@@ -520,7 +536,7 @@ async function EditBusinessContent({
             </div>
 
 
-            <div className="border-t border-slate-800" />
+            <div className="border-t border-slate-200" />
 
 
             {/* Location Information */}
@@ -620,7 +636,7 @@ async function EditBusinessContent({
             </div>
 
 
-            <div className="border-t border-slate-800" />
+            <div className="border-t border-slate-200" />
 
 
             {/* Online Presence */}
@@ -677,7 +693,7 @@ async function EditBusinessContent({
                 className={inputClass}
               />
 
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
 
                 Add your official Google Business
                 Profile review link. You may leave
@@ -688,23 +704,37 @@ async function EditBusinessContent({
             </div>
 
 
+
+            <div id="social-links" className="space-y-4">
+              <h2 className="text-lg font-semibold">Business Social Links (optional)</h2>
+              <p className="text-xs text-slate-600">Customers who scan your shop QR code can choose to follow your business on Instagram or WhatsApp. Following is never required to leave a review.</p>
+              <div>
+                <label htmlFor="instagramUrl" className={labelClass}>Instagram Profile URL</label>
+                <input id="instagramUrl" name="instagramUrl" type="url" maxLength={2048} defaultValue={business.instagramUrl ?? ""} placeholder="https://www.instagram.com/yourshop/" className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="whatsappChannelUrl" className={labelClass}>WhatsApp Channel URL</label>
+                <input id="whatsappChannelUrl" name="whatsappChannelUrl" type="url" maxLength={2048} defaultValue={business.whatsappChannelUrl ?? ""} placeholder="https://whatsapp.com/channel/..." className={inputClass} />
+              </div>
+            </div>
+
             {/* Permanent Business Identifier */}
 
-            <div className="rounded-xl border border-slate-800 bg-[#080e1a] p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
 
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
 
                 Unique Business Identifier
 
               </p>
 
-              <p className="mt-2 break-all text-sm text-slate-300">
+              <p className="mt-2 break-all text-sm text-slate-700">
 
                 {business.slug}
 
               </p>
 
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-600">
 
                 This identifier cannot be changed.
 
@@ -719,7 +749,7 @@ async function EditBusinessContent({
 
               <div
                 role="alert"
-                className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400"
+                className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700"
               >
 
                 <AlertCircle
@@ -738,7 +768,7 @@ async function EditBusinessContent({
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-3 rounded-xl bg-indigo-600 px-5 py-4 font-semibold transition hover:bg-indigo-500"
+              className="flex w-full items-center justify-center gap-3 rounded-xl bg-teal-700 px-5 py-4 font-semibold transition hover:bg-teal-800 text-white"
             >
 
               <Save size={21} />
@@ -750,7 +780,7 @@ async function EditBusinessContent({
 
             <Link
               href="/dashboard/business"
-              className="flex w-full items-center justify-center rounded-xl border border-slate-700 px-5 py-3 text-sm text-slate-400 transition hover:bg-slate-800"
+              className="flex w-full items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm text-slate-600 transition hover:bg-slate-100"
             >
 
               Cancel
@@ -758,11 +788,11 @@ async function EditBusinessContent({
             </Link>
 
 
-            <div className="flex items-center justify-center gap-2 text-center text-xs text-slate-500">
+            <div className="flex items-center justify-center gap-2 text-center text-xs text-slate-600">
 
               <ShieldCheck
                 size={18}
-                className="text-emerald-400"
+                className="text-emerald-700"
               />
 
               Your business identifier remains unchanged.
@@ -786,16 +816,16 @@ function LoadingEditPage() {
 
   return (
 
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
 
       <div className="flex items-center gap-3">
 
         <Loader2
           size={25}
-          className="animate-spin text-indigo-400"
+          className="animate-spin text-teal-700"
         />
 
-        <p className="text-slate-400">
+        <p className="text-slate-600">
 
           Loading business information...
 

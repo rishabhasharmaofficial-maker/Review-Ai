@@ -9,6 +9,8 @@ import Business from "@/lib/db/models/Business";
 import User from "@/lib/db/models/User";
 
 import ReviewForm from "../ReviewForm";
+import { googleReviewLink } from "@/lib/google-review-link";
+import { socialLink } from "@/lib/social-link";
 
 interface ReviewPageProps {
   params: Promise<{
@@ -38,8 +40,10 @@ async function BusinessReviewContent({
   const business = await Business.findOne({
     slug,
     isActive: true,
+    pendingApproval: { $ne: true },
+    approvalRejected: { $ne: true },
   })
-    .select("name city state country ownerId googleReviewUrl")
+    .select("name city state country ownerId googleReviewUrl instagramUrl whatsappChannelUrl")
     .lean();
 
   if (!business) {
@@ -64,41 +68,33 @@ async function BusinessReviewContent({
     .filter(Boolean)
     .join(", ");
 
-  const reviewUrl = URL.canParse(business.googleReviewUrl || "")
-    ? new URL(business.googleReviewUrl)
-    : null;
-  const googleReviewUrl =
-    reviewUrl &&
-    reviewUrl.protocol === "https:" &&
-    !reviewUrl.username && !reviewUrl.password && !reviewUrl.port &&
-    ((reviewUrl.hostname === "g.page" && reviewUrl.pathname.endsWith("/review")) ||
-      (reviewUrl.hostname === "search.google.com" &&
-        reviewUrl.pathname === "/local/writereview" &&
-        reviewUrl.searchParams.get("placeid")))
-      ? reviewUrl.href : undefined;
+  const googleReviewUrl = googleReviewLink(business.googleReviewUrl);
 
   return (
     <ReviewForm
       key={slug}
       businessName={business.name}
+      businessSlug={slug}
       location={location}
       googleReviewUrl={googleReviewUrl}
+      instagramUrl={socialLink(business.instagramUrl, "instagram")}
+      whatsappChannelUrl={socialLink(business.whatsappChannelUrl, "whatsapp")}
     />
   );
 }
 
 function LoadingReviewPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0f1a] text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
 
       <div className="flex items-center gap-3">
 
         <Loader2
           size={25}
-          className="animate-spin text-indigo-400"
+          className="animate-spin text-teal-700"
         />
 
-        <p className="text-slate-400">
+        <p className="text-slate-600">
           Loading business review page...
         </p>
 

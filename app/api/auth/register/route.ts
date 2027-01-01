@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
 
 // Registration input validation
 const registerSchema = z.object({
@@ -32,9 +34,8 @@ const registerSchema = z.object({
 
 // Registration API
 export async function POST(request: Request) {
-  // Keep registration local until production
-  // security and rate limiting are implemented.
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== "development" &&
+      (process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true" || process.env.REVIEWAI_OPEN_REGISTRATION !== "true")) {
     return NextResponse.json(
       { error: "Registration is not available yet." },
       { status: 503 }
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   try {
     // Read request data
-    const body = await request.json().catch(() => null);
+    const body = await readJson(request);
 
     // Validate user information
     const validation = registerSchema.safeParse(body);
@@ -64,6 +65,11 @@ export async function POST(request: Request) {
 
     // Connect to MongoDB
     await connectDB();
+
+    if (process.env.NODE_ENV !== "development" &&
+        !await allowRequest("registration:global", 30, 15 * 60_000)) {
+      return NextResponse.json({ error: "Too many registrations. Please try again later." }, { status: 429 });
+    }
 
     // Wait for database indexes
     await User.init();

@@ -1,5 +1,5 @@
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -7,6 +7,9 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/db/mongoose";
 import User from "@/lib/db/models/User";
+import { allowRequest } from "@/lib/request-limit";
+import { readJson } from "@/lib/read-json";
+import { socialLink } from "@/lib/social-link";
 import Business, {
   BUSINESS_CATEGORIES,
 } from "@/lib/db/models/Business";
@@ -127,6 +130,13 @@ const businessSchema = z.object({
     .optional()
     .default(""),
 
+  instagramUrl: z.string().trim().max(2048).optional().default("")
+    .refine(value => !value || Boolean(socialLink(value, "instagram")), { message: "Enter a valid Instagram profile URL." })
+    .transform(value => socialLink(value, "instagram") ?? ""),
+  whatsappChannelUrl: z.string().trim().max(2048).optional().default("")
+    .refine(value => !value || Boolean(socialLink(value, "whatsapp")), { message: "Enter a valid WhatsApp channel URL." })
+    .transform(value => socialLink(value, "whatsapp") ?? ""),
+
 }).strict();
 
 // Prevent private API responses from being cached
@@ -212,7 +222,7 @@ export async function GET() {
       ownerId,
     })
       .select(
-        "name slug category description address city state country phone website googleReviewUrl logo isActive createdAt updatedAt"
+        "name slug category description address city state country phone website googleReviewUrl instagramUrl whatsappChannelUrl logo isActive pendingApproval approvalRejected createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();
@@ -241,7 +251,7 @@ export async function POST(request: Request) {
 
     // Local development only until production
     // security controls are implemented.
-    if (process.env.NODE_ENV !== "development") {
+    if (process.env.NODE_ENV !== "development" && process.env.REVIEWAI_ENABLE_PRODUCTION_ACCESS !== "true") {
       return respond(
         {
           success: false,
@@ -264,8 +274,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json()
-      .catch(() => null);
+    const body = await readJson(request);
 
     const validation =
       businessSchema.safeParse(body);
@@ -284,8 +293,17 @@ export async function POST(request: Request) {
 
     const data = validation.data;
 
+    if (process.env.NODE_ENV !== "development" &&
+        !await allowRequest(`business:create:${ownerId}`, 10, 60 * 60_000)) {
+      return respond({ success: false, error: "Business creation limit reached. Try again later." }, 429);
+    }
+
     // Ensure model indexes are initialized
     await Business.init();
+
+    if (await Business.exists({ ownerId, pendingApproval: true })) {
+      return respond({ success: false, error: "You already have a business request awaiting approval." }, 409);
+    }
 
     const slug = generateSlug(data.name);
 
@@ -295,13 +313,39 @@ export async function POST(request: Request) {
       ...data,
       ownerId,
       slug,
-      isActive: true,
+      isActive: false,
+      pendingApproval: true,
     });
+
+    // Optional owner alert; a mail failure must never undo a saved business request.
+    const notifyTo = process.env.REVIEWAI_ADMIN_NOTIFICATION_EMAIL?.trim();
+    const mailKey = process.env.RESEND_API_KEY;
+    const mailFrom = process.env.REVIEWAI_EMAIL_FROM;
+    if (notifyTo && mailKey && mailFrom && z.string().email().safeParse(notifyTo).success) {
+      after(async () => {
+        try {
+          if (!await allowRequest("admin:approval-email", 20, 60 * 60_000)) return;
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + mailKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              from: mailFrom, to: [notifyTo],
+              subject: "ReviewAI: New business approval request",
+              text: "A new business request is awaiting your approval. Sign in to ReviewAI and open the Admin Dashboard to verify payment and review the request.",
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) console.warn("ReviewAI admin notification rejected:", response.status);
+        } catch {
+          console.warn("ReviewAI admin notification failed.");
+        }
+      });
+    }
 
     return respond(
       {
         success: true,
-        message: "Business created successfully.",
+        message: "Business request submitted for admin approval.",
 
         business: {
           _id: business._id.toString(),
@@ -309,6 +353,7 @@ export async function POST(request: Request) {
           slug: business.slug,
           logo: business.logo,
           isActive: business.isActive,
+          pendingApproval: business.pendingApproval,
           createdAt: business.createdAt,
           updatedAt: business.updatedAt,
         },
@@ -328,7 +373,7 @@ export async function POST(request: Request) {
         {
           success: false,
           error:
-            "Business identifier already exists. Please retry.",
+            "A business request or identifier already exists. Check My Businesses before trying again.",
         },
         409
       );

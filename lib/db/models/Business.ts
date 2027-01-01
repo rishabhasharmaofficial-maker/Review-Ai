@@ -44,8 +44,16 @@ export interface IBusiness {
   phone: string;
   website: string;
   googleReviewUrl: string;
+  instagramUrl?: string;
+  whatsappChannelUrl?: string;
   logo: string;
   isActive: boolean;
+  pendingApproval?: boolean;
+  approvalRejected?: boolean;
+  recordedRevenuePaise?: number;
+  aiCreditsRemaining: number;
+  aiCreditsUsed: number;
+  lastAIRequestAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -147,6 +155,9 @@ const BusinessSchema = new Schema<IBusiness>(
       default: "",
     },
 
+    instagramUrl: { type: String, trim: true, maxlength: 2048, default: "" },
+    whatsappChannelUrl: { type: String, trim: true, maxlength: 2048, default: "" },
+
     logo: {
       type: String,
       trim: true,
@@ -156,14 +167,26 @@ const BusinessSchema = new Schema<IBusiness>(
 
     isActive: {
       type: Boolean,
-      default: true,
+      default: false,
     },
+    pendingApproval: { type: Boolean, default: false },
+    approvalRejected: { type: Boolean, default: false },
+    recordedRevenuePaise: { type: Number, default: 0, min: 0 },
+
+    aiCreditsRemaining: { type: Number, default: 0, min: 0 },
+    aiCreditsUsed: { type: Number, default: 0, min: 0 },
+    lastAIRequestAt: { type: Date },
   },
 
   {
     timestamps: true,
     collection: "businesses",
   }
+);
+
+BusinessSchema.index(
+  { ownerId: 1 },
+  { name: "one_pending_business_per_owner", unique: true, partialFilterExpression: { pendingApproval: true } }
 );
 
 // Prevent model recompilation errors

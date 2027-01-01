@@ -43,10 +43,10 @@ export default function BusinessForm({
     useState<CreatedBusiness | null>(null);
 
   const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-[#080e1a] px-4 py-3.5 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-indigo-500";
+    "w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 placeholder:text-slate-600 outline-none transition focus:border-teal-600";
 
   const labelClass =
-    "mb-2 block text-sm font-medium text-slate-300";
+    "mb-2 block text-sm font-medium text-slate-700";
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
@@ -99,6 +99,8 @@ export default function BusinessForm({
       googleReviewUrl: String(
         formData.get("googleReviewUrl") || ""
       ).trim(),
+      instagramUrl: String(formData.get("instagramUrl") || "").trim(),
+      whatsappChannelUrl: String(formData.get("whatsappChannelUrl") || "").trim(),
     };
 
     if (data.name.length < 2) {
@@ -171,11 +173,11 @@ export default function BusinessForm({
 
   return (
 
-    <main className="min-h-screen bg-[#0b0f1a] text-white">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
 
       {/* Navigation */}
 
-      <header className="border-b border-slate-800 bg-[#111827]">
+      <header className="border-b border-slate-200 bg-white">
 
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
 
@@ -184,7 +186,7 @@ export default function BusinessForm({
             className="flex items-center gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-white">
 
               <Star
                 size={23}
@@ -195,7 +197,7 @@ export default function BusinessForm({
 
             <span className="text-xl font-bold">
               Review
-              <span className="text-indigo-400">
+              <span className="text-teal-700">
                 AI
               </span>
             </span>
@@ -204,7 +206,7 @@ export default function BusinessForm({
 
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+            className="flex items-center gap-2 text-sm text-slate-600 transition hover:text-slate-900"
           >
 
             <ArrowLeft size={17} />
@@ -223,29 +225,28 @@ export default function BusinessForm({
 
           /* Success Screen */
 
-          <div className="rounded-3xl border border-emerald-500/20 bg-[#111827] p-8 text-center sm:p-12">
+          <div className="rounded-3xl border border-emerald-500/20 bg-white p-8 text-center sm:p-12">
 
             <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/10">
 
               <CheckCircle2
                 size={44}
-                className="text-emerald-400"
+                className="text-emerald-700"
               />
 
             </div>
 
             <h1 className="text-3xl font-bold">
-              Business Created!
+              Business Request Submitted!
             </h1>
 
-            <p className="mt-3 leading-relaxed text-slate-400">
-              Your business profile has been
-              successfully saved.
+            <p className="mt-3 leading-relaxed text-slate-600">
+              Your business request is pending admin approval. Contact ReviewAI to arrange payment and activation.
             </p>
 
-            <div className="my-7 rounded-2xl border border-slate-700 bg-slate-950 p-5 text-left">
+            <div className="my-7 rounded-2xl border border-slate-300 bg-slate-50 p-5 text-left">
 
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-600">
                 Business Name
               </p>
 
@@ -253,29 +254,27 @@ export default function BusinessForm({
                 {business.name}
               </h2>
 
-              <p className="mt-2 text-sm text-indigo-400">
+              <p className="mt-2 text-sm text-teal-700">
                 {business.category}
               </p>
 
-              <p className="mt-5 text-sm text-slate-500">
+              <p className="mt-5 text-sm text-slate-600">
                 Unique Business Identifier
               </p>
 
-              <p className="mt-2 break-all text-sm text-slate-300">
+              <p className="mt-2 break-all text-sm text-slate-700">
                 {business.slug}
               </p>
 
             </div>
 
-            <p className="mb-6 text-sm text-slate-400">
-              Your customer review page and QR code
-              will be available after the next
-              setup phase.
+            <p className="mb-6 text-sm text-slate-600">
+              Your customer review page and QR code will unlock after approval. AI credits will be assigned separately.
             </p>
 
             <Link
               href="/dashboard/business"
-              className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-4 font-semibold transition hover:bg-indigo-500"
+              className="flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-4 font-semibold transition hover:bg-teal-800 text-white"
             >
 
               View My Businesses
@@ -284,42 +283,28 @@ export default function BusinessForm({
 
             </Link>
 
-            <button
-              type="button"
-              onClick={() => {
-                setBusiness(null);
-                setError("");
-              }}
-              className="mt-4 w-full rounded-xl border border-slate-700 px-5 py-3 text-sm text-slate-300 transition hover:bg-slate-800"
-            >
-
-              Add Another Business
-
-            </button>
-
           </div>
 
         ) : (
 
           /* Registration Form */
 
-          <div className="overflow-hidden rounded-3xl border border-slate-800 bg-[#111827]">
+          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
 
-            <div className="border-b border-slate-800 bg-linear-to-b from-indigo-950 to-[#111827] p-8 text-center">
+            <div className="border-b border-slate-200 bg-linear-to-b from-teal-50 to-white p-8 text-center">
 
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-700 text-white">
 
                 <Store size={32} />
 
               </div>
 
               <h1 className="text-3xl font-bold">
-                Register Your Business
+                Request New Business
               </h1>
 
-              <p className="mt-3 text-sm text-slate-400">
-                Start growing your business
-                with ReviewAI.
+              <p className="mt-3 text-sm text-slate-600">
+                Submit your details for approval. Paid services unlock only after admin activation.
               </p>
 
             </div>
@@ -339,7 +324,7 @@ export default function BusinessForm({
 
                     <Store
                       size={23}
-                      className="text-indigo-400"
+                      className="text-teal-700"
                     />
 
                     <h2 className="text-lg font-semibold">
@@ -428,7 +413,7 @@ export default function BusinessForm({
 
                 </section>
 
-                <div className="border-t border-slate-800" />
+                <div className="border-t border-slate-200" />
 
                 {/* Business Location */}
 
@@ -438,7 +423,7 @@ export default function BusinessForm({
 
                     <MapPin
                       size={23}
-                      className="text-indigo-400"
+                      className="text-teal-700"
                     />
 
                     <h2 className="text-lg font-semibold">
@@ -552,7 +537,7 @@ export default function BusinessForm({
 
                 </section>
 
-                <div className="border-t border-slate-800" />
+                <div className="border-t border-slate-200" />
 
                 {/* Online Presence */}
 
@@ -562,7 +547,7 @@ export default function BusinessForm({
 
                     <Globe
                       size={23}
-                      className="text-indigo-400"
+                      className="text-teal-700"
                     />
 
                     <h2 className="text-lg font-semibold">
@@ -609,7 +594,7 @@ export default function BusinessForm({
                       className={inputClass}
                     />
 
-                    <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                    <p className="mt-3 text-xs leading-relaxed text-slate-600">
 
                       Paste your Google Business Profile
                       review link. You can also leave
@@ -619,13 +604,27 @@ export default function BusinessForm({
 
                   </div>
 
+
+                  <div id="social-links" className="space-y-4">
+                    <h2 className="text-lg font-semibold">Business Social Links (optional)</h2>
+                    <p className="text-xs text-slate-600">Customers who scan your shop QR code can choose to follow your business on Instagram or WhatsApp. Following is never required to leave a review.</p>
+                    <div>
+                      <label htmlFor="instagramUrl" className={labelClass}>Instagram Profile URL</label>
+                      <input id="instagramUrl" name="instagramUrl" type="url" maxLength={2048} placeholder="https://www.instagram.com/yourshop/" className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="whatsappChannelUrl" className={labelClass}>WhatsApp Channel URL</label>
+                      <input id="whatsappChannelUrl" name="whatsappChannelUrl" type="url" maxLength={2048} placeholder="https://whatsapp.com/channel/..." className={inputClass} />
+                    </div>
+                  </div>
+
                 </section>
 
                 {error && (
 
                   <div
                     role="alert"
-                    className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400"
+                    className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700"
                   >
 
                     <AlertCircle
@@ -642,7 +641,7 @@ export default function BusinessForm({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl bg-indigo-600 px-5 py-4 font-semibold transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-3 rounded-xl bg-teal-700 px-5 py-4 font-semibold transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 text-white"
                 >
 
                   {loading ? (
@@ -654,7 +653,7 @@ export default function BusinessForm({
                         className="animate-spin"
                       />
 
-                      Creating your business...
+                      Submitting your request...
 
                     </>
 
@@ -664,7 +663,7 @@ export default function BusinessForm({
 
                       <PlusCircle size={21} />
 
-                      Create My Business
+                      Submit Business Request
 
                     </>
 
@@ -676,13 +675,13 @@ export default function BusinessForm({
 
             </form>
 
-            <footer className="border-t border-slate-800 p-5">
+            <footer className="border-t border-slate-200 p-5">
 
-              <div className="flex items-center justify-center gap-2 text-center text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 text-center text-xs text-slate-600">
 
                 <ShieldCheck
                   size={18}
-                  className="shrink-0 text-emerald-400"
+                  className="shrink-0 text-emerald-700"
                 />
 
                 Your business profile is connected
@@ -700,7 +699,7 @@ export default function BusinessForm({
 
           Powered by{" "}
 
-          <span className="font-semibold text-slate-300">
+          <span className="font-semibold text-slate-700">
             ReviewAI
           </span>
 
