@@ -16,7 +16,7 @@ export default function Home() {
     <main className="min-h-screen bg-[#080d19] text-white">
 
       {/* Navigation Bar */}
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
 
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-indigo-600 p-2.5">
@@ -38,12 +38,11 @@ export default function Home() {
           </a>
         </div>
 
-        <Link
-          href="/r/demo"
-          className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold transition hover:bg-indigo-500"
-        >
-          Try Live Demo
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/dashboard" className="text-sm text-slate-300 hover:text-white">Dashboard</Link>
+          <Link href="/login" className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold hover:bg-slate-800">Sign In</Link>
+          <Link href="/register" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold transition hover:bg-indigo-500">Create Account</Link>
+        </div>
 
       </nav>
 
@@ -72,13 +71,14 @@ export default function Home() {
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">
 
-          <a
-            href="#features"
+          <Link
+            href="/register"
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-semibold transition hover:bg-indigo-500"
           >
-            Explore ReviewAI
+            Get Started
             <ArrowRight size={20} />
-          </a>
+          </Link>
+          <Link href="/r/demo" className="rounded-xl border border-slate-700 px-8 py-4 font-semibold hover:bg-slate-800">Preview Review Page</Link>
 
           <a
             href="#how-it-works"
@@ -237,7 +237,13 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-slate-800 px-6 py-8 text-center text-sm text-slate-500">
-        © 2026 ReviewAI. All rights reserved.
+        <div className="mb-4 flex flex-wrap justify-center gap-5">
+          <Link href="/login" className="text-slate-300 hover:text-white">Sign In</Link>
+          <Link href="/register" className="text-slate-300 hover:text-white">Create Account</Link>
+          <Link href="/forgot-password" className="text-slate-300 hover:text-white">Forgot Password</Link>
+          <Link href="/dashboard" className="text-slate-300 hover:text-white">Dashboard</Link>
+        </div>
+        © ReviewAI. All rights reserved.
       </footer>
 
     </main>

@@ -173,11 +173,10 @@ async function DashboardContent() {
     QR Codes
   </Link>
 
-  <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
+  <Link href="/dashboard/business" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">
     <BarChart3 size={20} />
-    Analytics
-    <span className="ml-auto text-xs">Soon</span>
-  </div>
+    Reviews &amp; Analytics
+  </Link>
 
   <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500">
     <Settings size={20} />
@@ -238,6 +237,7 @@ async function DashboardContent() {
 
             <div>
 
+              <Link href="/" className="mb-2 inline-block text-xs text-indigo-400 hover:text-indigo-300 lg:hidden">← Home</Link>
               <h2 className="text-xl font-bold">
                 Dashboard
               </h2>

@@ -444,6 +444,13 @@ export default function RegisterPage() {
 
           )}
 
+          {!success && (
+            <p className="mt-6 text-center text-sm text-slate-400">
+              Already have an account?{" "}
+              <Link href="/login" className="font-semibold text-indigo-400 hover:text-indigo-300">Sign In</Link>
+            </p>
+          )}
+
           {/* Security Footer */}
           <div className="mt-8 flex items-center justify-center gap-2 border-t border-slate-800 pt-5 text-xs text-slate-400">
 

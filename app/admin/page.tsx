@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
@@ -193,7 +194,8 @@ async function AdminContent() {
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-indigo-400">ReviewAI · Owner only</p>
+            <Link href="/" className="text-sm text-indigo-400 hover:text-indigo-300">ReviewAI · Home</Link>
+            <p className="mt-1 text-xs text-slate-400">Owner only</p>
             <h1 className="mt-2 text-3xl font-bold">Admin Dashboard</h1>
           </div>
           <form action={logout}>
